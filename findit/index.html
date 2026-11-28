@@ -1,0 +1,1854 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Find It!</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Layout: one full-bleed 3D stage; the HUD floats in the corners, Kiki lives bottom-left. */
+:root{
+  --ink:#1d2b53; --paper:#ffffff; --sky:#39b6f5; --sun:#ffd23f; --coral:#ff5a4f; --leaf:#43c463; --grape:#8a5cf6;
+  --shade:rgba(29,43,83,.2);
+  --font-display:"Fredoka","Nunito",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
+  --font-body:"Nunito","Fredoka",system-ui,sans-serif;
+  color-scheme:light;
+}
+html{height:100%;box-sizing:border-box}
+body{height:100%;background:#ffc94a;color:var(--ink);font-family:var(--font-body);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{position:relative;height:100%;overflow:hidden;touch-action:manipulation}
+.bg{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}
+.bg.on{opacity:1}
+#bg-room{background:radial-gradient(circle at 50% 38%,#ffe884 0%,#ffc94a 55%,#ff9f43 100%)}
+#bg-sunny{background:linear-gradient(#2a9df4 0%,#7fd0ff 55%,#d9f4ff 100%)}
+#bg-rainy{background:linear-gradient(#53678a 0%,#7f93b0 60%,#b4c3d6 100%)}
+#bg-snowy{background:linear-gradient(#8fb8e0 0%,#c9e2f7 60%,#f2f9ff 100%)}
+#bg-windy{background:linear-gradient(#2fb5c9 0%,#8fe0d6 60%,#e2fbf3 100%)}
+#bg-kitchen{background:radial-gradient(circle at 50% 38%,#c9f5e8 0%,#6fd6c4 55%,#34b3a6 100%)}
+#stage,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage{cursor:default}
+#stage{filter:saturate(1.22) contrast(1.05)}
+#fx,#vig{pointer-events:none}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 78% 74% at 50% 46%,rgba(30,20,60,0) 60%,rgba(30,20,60,.26) 100%)}
+#fade{position:absolute;inset:0;background:#fffbe6;opacity:0;pointer-events:none;transition:opacity .55s ease}
+#fade.on{opacity:1}
+
+.hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+  padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hud-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pill{display:flex;align-items:center;gap:.4em;background:var(--paper);border-radius:999px;padding:.3em .8em .3em .5em;
+  box-shadow:0 4px 0 var(--shade);font:700 clamp(1.15rem,2.6vw,1.6rem)/1 var(--font-display);font-variant-numeric:tabular-nums}
+.pill svg{width:1.25em;height:1.25em;flex:none}
+#score.bump{animation:bump .35s ease}
+#mult{background:var(--coral);color:#fff;border-radius:999px;padding:.12em .45em;font-size:.78em}
+.dots{gap:.7em;padding:.5em .8em}
+.grp{display:flex;gap:.3em;opacity:.55;transition:opacity .3s}
+.grp.cur{opacity:1}
+.dot{width:clamp(9px,1.5vw,15px);aspect-ratio:1;border-radius:50%;background:#cfd8ea;transition:background .2s}
+.grp.cur .dot{background:#aebbd6}
+.dot.on,.grp.cur .dot.on{background:var(--sun);box-shadow:inset 0 -2px 0 #e2a100;animation:bump .4s ease}
+.btns{display:flex;gap:8px}
+.icon-btn{pointer-events:auto;width:46px;height:46px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);
+  box-shadow:0 4px 0 var(--shade);cursor:pointer;display:grid;place-items:center;padding:0}
+.icon-btn svg{width:24px;height:24px}
+.icon-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shade)}
+button:focus-visible{outline:4px solid var(--grape);outline-offset:3px}
+
+.kiki-zone{display:flex;align-items:flex-end;gap:4px;min-width:0}
+.kiki-slot{position:relative;flex:none;width:clamp(104px,17vw,190px);aspect-ratio:1;border:0;padding:0;cursor:pointer;pointer-events:auto;
+  border-radius:50%;background:radial-gradient(circle at 50% 58%,rgba(255,255,255,.92) 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 70%)}
+.kiki-slot canvas{position:absolute;left:-10%;top:-17.5%;width:120%;height:120%;display:block;pointer-events:none}
+.speaker{position:absolute;right:-2%;bottom:6%;width:30%;aspect-ratio:1;border-radius:50%;background:var(--coral);color:#fff;
+  display:grid;place-items:center;box-shadow:0 3px 0 rgba(160,40,30,.55)}
+.speaker svg{width:62%;height:62%}
+.kiki-slot:active .speaker{transform:translateY(2px);box-shadow:0 1px 0 rgba(160,40,30,.55)}
+.bubble{position:relative;min-width:0;max-width:min(64vw,460px);margin-bottom:clamp(6px,4vh,30px);background:var(--paper);border-radius:22px;
+  padding:.45em .85em;font:600 clamp(1rem,2.5vw,1.55rem)/1.25 var(--font-display);box-shadow:0 5px 0 var(--shade);overflow-wrap:anywhere}
+.bubble::before{content:"";position:absolute;left:-10px;bottom:14px;border:9px solid transparent;border-right-color:var(--paper);border-left:0}
+.bubble b{color:var(--coral);font-weight:700;font-size:1.22em}
+.bubble.pop{animation:bubble .28s ease}
+
+.banner{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);display:flex;gap:clamp(6px,2vw,18px);pointer-events:none}
+.banner svg{width:clamp(64px,13vw,130px);height:auto;color:#fff;opacity:.55;filter:drop-shadow(0 6px 0 rgba(29,43,83,.22))}
+.banner svg.on{color:var(--sun);opacity:1;animation:starin .55s cubic-bezier(.3,1.6,.5,1) backwards}
+.pop-score{position:absolute;transform:translate(-50%,-50%);font:700 clamp(1.6rem,4vw,2.6rem)/1 var(--font-display);color:#fff;
+  -webkit-text-stroke:6px var(--ink);paint-order:stroke fill;pointer-events:none;animation:rise 1.1s ease-out forwards;white-space:nowrap}
+.pop-score.gold{color:var(--sun)}
+
+.screen{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;background:rgba(255,205,84,.5);
+  -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+  padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.card{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vh,18px);text-align:center;max-width:560px}
+.logo{margin:0;font:700 clamp(3.2rem,13vw,7rem)/.95 var(--font-display);letter-spacing:.01em;text-wrap:balance;
+  -webkit-text-stroke:.16em #fff;paint-order:stroke fill;filter:drop-shadow(0 .07em 0 rgba(29,43,83,.25))}
+.logo span:nth-child(7n+1){color:var(--coral)} .logo span:nth-child(7n+2){color:#ff9f1c} .logo span:nth-child(7n+3){color:var(--leaf)}
+.logo span:nth-child(7n+4){color:var(--sky)} .logo span:nth-child(7n+5){color:var(--grape)} .logo span:nth-child(7n+6){color:var(--coral)}
+.logo span:nth-child(7n+7){color:#ff9f1c}
+.card .kiki-slot{width:clamp(120px,22vh,200px);cursor:default;pointer-events:none}
+.lead{margin:0;font:800 clamp(1rem,2.6vw,1.25rem)/1.35 var(--font-body);max-width:26em;text-wrap:balance}
+.note{margin:0;font:600 .95rem/1.3 var(--font-body);opacity:.8;display:flex;align-items:center;gap:.4em}
+.note svg{width:1.2em;height:1.2em;flex:none}
+.turn{display:none}
+@media (orientation:portrait) and (max-width:600px){.turn{display:flex}}
+.big-btn{display:inline-flex;align-items:center;gap:.45em;border:0;border-radius:999px;background:var(--coral);color:#fff;cursor:pointer;
+  font:700 clamp(1.6rem,5vw,2.3rem)/1 var(--font-display);padding:.5em 1.2em .5em 1em;box-shadow:0 7px 0 #c2362c,0 14px 26px rgba(194,54,44,.35)}
+.big-btn svg{width:1em;height:1em}
+.big-btn:hover{filter:brightness(1.06)}
+.big-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #c2362c}
+.final-stars{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.final-stars svg{width:clamp(22px,5vw,38px);height:auto;color:#fff;opacity:.6}
+.final-stars svg.on{color:var(--sun);opacity:1;filter:drop-shadow(0 4px 0 rgba(29,43,83,.2))}
+.final-score{font:700 clamp(2.2rem,8vw,3.6rem)/1 var(--font-display);background:#fff;border-radius:999px;padding:.2em .8em;box-shadow:0 5px 0 var(--shade);
+  display:flex;align-items:center;gap:.3em;font-variant-numeric:tabular-nums}
+.final-score svg{width:.9em;height:.9em}
+
+@keyframes bump{40%{transform:scale(1.35)}}
+@keyframes bubble{from{transform:scale(.85);opacity:.4}}
+@keyframes starin{from{transform:scale(0) rotate(-140deg);opacity:0}}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}18%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}
+  100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
+.locs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+.loc{display:flex;align-items:center;gap:.5em;min-width:0;border:0;border-radius:16px;background:var(--paper);color:var(--ink);padding:.5em .6em;text-align:left;
+  box-shadow:0 4px 0 var(--shade);cursor:pointer;font:700 1.05rem/1.1 var(--font-display)}
+.loc b{flex:none;width:1.75em;height:1.75em;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center}
+.loc span{min-width:0;overflow-wrap:anywhere}
+.loc small{display:block;font:600 .78rem/1.2 var(--font-body);opacity:.75}
+.loc:hover{filter:brightness(1.04)}
+.loc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shade)}
+.big-btn.alt{background:var(--paper);color:var(--ink);font-size:clamp(1.2rem,3.6vw,1.6rem);box-shadow:0 6px 0 var(--shade)}
+.big-btn.alt:active{box-shadow:0 2px 0 var(--shade)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+@media (max-width:520px){.locs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){
+  .hud-top{flex-wrap:wrap}.dots{order:3;margin-inline:auto}
+  .hud-top{gap:6px}.icon-btn{width:40px;height:40px}.dots{gap:.45em;padding:.5em .6em}
+}
+@media (prefers-reduced-motion:reduce){.bg,#fade{transition-duration:.01s}.bubble.pop,#score.bump,.dot.on{animation:none}}
+
+/* parents' statistics */
+#stats{background:rgba(29,43,83,.45);z-index:5}
+.sheet{--good:#0ca30c;--warn:#fab219;--hard:#ec835a;--muted:#5b6788;--line:#e3e7f2;--chip:#f1f3f9;
+  background:var(--paper);border-radius:24px;width:min(100%,760px);max-height:100%;overflow:auto;padding:clamp(14px,3vw,24px);
+  display:flex;flex-direction:column;gap:16px;text-align:left;font:600 1rem/1.35 var(--font-body);box-shadow:0 18px 50px rgba(29,43,83,.35)}
+.sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sheet h2{margin:0;font:700 clamp(1.3rem,3.6vw,1.75rem)/1.15 var(--font-display);text-wrap:balance}
+.sheet h3{margin:0;font:700 1.05rem/1.2 var(--font-display);display:flex;align-items:center;gap:.45em}
+.sheet h3 svg{width:1.25em;height:1.25em;flex:none}
+.sheet h3 small{font:600 .9rem var(--font-body);color:var(--muted)}
+.seg{display:inline-flex;align-self:flex-start;background:var(--chip);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:999px;padding:.4em 1em;font:700 .95rem var(--font-display);color:var(--muted);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--paper);color:var(--ink);box-shadow:0 2px 0 var(--shade)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.tile{border:2px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile span{font-size:.85rem;color:var(--muted)}
+.tile b{font:700 1.7rem/1.1 var(--font-display)}
+.tile b small{font:600 .95rem var(--font-body);color:var(--muted)}
+.grp-s{display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--chip);border-radius:999px;padding:.25em .8em;font-size:.95rem}
+.chip b,.wrow b{font:700 1.02em var(--font-display)}
+.chip i,.wrow i{font-style:normal;color:var(--muted)}
+.wrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:4px 14px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.wrow .meta{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.wrow .mixed{grid-column:1/-1;font-size:.9rem;color:var(--muted)}
+.meter{height:8px;border-radius:999px;overflow:hidden;background:var(--track)}
+.meter div{height:100%;border-radius:999px;background:var(--fill)}
+.empty{margin:0;color:var(--muted);padding:12px 0}
+.sheet footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.text-btn{border:0;background:none;color:var(--ink);font:700 .95rem var(--font-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:.3em .2em;pointer-events:auto}
+.sheet .text-btn{color:var(--muted)}
+@media (max-width:480px){.wrow{grid-template-columns:1fr}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M15.5 9.5l5 5m0-5l-5 5"/></symbol>
+  <symbol id="i-again" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M19 12a7 7 0 11-2.3-5.2M19 4.5v3.3h-3.3"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 15a8 8 0 007 6m0 0l-2-2.4M11 21l-2.6 1.6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 19v-6M12 19V5M18 19v-9"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7.5 12.5l3 3 6-6.5"/></symbol>
+  <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path fill="none" stroke="#0b0b0b" stroke-width="2.6" stroke-linecap="round" d="M8 12h8"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M16.5 12a4.5 4.5 0 11-1.4-3.3M16.6 7v2.4h-2.4"/></symbol>
+</svg>
+
+<div id="app">
+  <div class="bg on" id="bg-room"></div><div class="bg" id="bg-sunny"></div><div class="bg" id="bg-rainy"></div>
+  <div class="bg" id="bg-snowy"></div><div class="bg" id="bg-windy"></div><div class="bg" id="bg-kitchen"></div>
+  <canvas id="stage"></canvas>
+  <div id="vig"></div>
+  <canvas id="fx"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="hud-top">
+      <div class="pill" aria-label="Очки"><svg style="color:var(--sun)"><use href="#i-star"/></svg><span id="score">0</span><span id="mult" hidden>×2</span></div>
+      <div class="pill dots" id="dots" aria-label="Сколько слов найдено"></div>
+      <div class="btns">
+        <button class="icon-btn" id="btn-stats" aria-label="Статистика для родителей"><svg><use href="#i-bars"/></svg></button>
+        <button class="icon-btn" id="btn-sound" aria-label="Звук"><svg><use href="#i-sound"/></svg></button>
+        <button class="icon-btn" id="btn-menu" aria-label="Все локации"><svg><use href="#i-grid"/></svg></button>
+      </div>
+    </div>
+    <div class="kiki-zone">
+      <button class="kiki-slot" id="slot-hud" aria-label="Повторить слово"><span class="speaker"><svg><use href="#i-sound"/></svg></span></button>
+      <div class="bubble" id="bubble" hidden></div>
+    </div>
+  </div>
+  <div class="banner" id="banner" hidden><svg viewBox="0 0 24 24"><use href="#i-star"/></svg><svg viewBox="0 0 24 24"><use href="#i-star"/></svg><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></div>
+  <div id="fade"></div>
+
+  <div class="screen" id="start">
+    <div class="card">
+      <h1 class="logo" aria-label="Find It!"><span>F</span><span>i</span><span>n</span><span>d</span> <span>I</span><span>t</span><span>!</span></h1>
+      <div class="kiki-slot" id="slot-start"><canvas id="kiki"></canvas></div>
+      <p class="lead">Попугай Кики называет слово по-английски. Найди этот предмет и нажми на него!</p>
+      <button class="big-btn" id="btn-play"><svg><use href="#i-play"/></svg>Play</button>
+      <p class="note">Play — вся игра подряд. Или выбери одну локацию:</p>
+      <div class="locs" role="group" aria-label="Выбор локации">
+        <button class="loc" data-loc="room" style="--c:#ff9f43"><b>1</b><span>Room<small>Комната</small></span></button>
+        <button class="loc" data-loc="street" style="--c:#39b6f5"><b>2</b><span>Street<small>Улица</small></span></button>
+        <button class="loc" data-loc="park" style="--c:#43c463"><b>3</b><span>Park<small>Парк</small></span></button>
+        <button class="loc" data-loc="kitchen" style="--c:#ff6fa8"><b>4</b><span>Kitchen<small>Кухня</small></span></button>
+      </div>
+      <p class="note"><svg><use href="#i-sound"/></svg>Включи звук, чтобы слышать Кики</p>
+      <button class="text-btn" data-stats>Статистика для родителей</button>
+      <p class="note turn"><svg><use href="#i-turn"/></svg>Поверни телефон боком — так удобнее</p>
+    </div>
+  </div>
+
+  <div class="screen" id="finish" hidden>
+    <div class="card">
+      <h1 class="logo" style="font-size:clamp(2.6rem,10vw,5.2rem)" aria-label="You did it!"><span>Y</span><span>o</span><span>u</span> <span>d</span><span>i</span><span>d</span> <span>i</span><span>t</span><span>!</span></h1>
+      <div class="final-stars" id="final-stars" aria-label="Звёзды за игру"></div>
+      <div class="final-score" aria-label="Очки"><svg style="color:var(--sun)"><use href="#i-star"/></svg><span id="final-score">0</span></div>
+      <p class="lead" id="final-words"></p>
+      <div class="row">
+        <button class="big-btn" id="btn-next" hidden><svg><use href="#i-play"/></svg><span id="btn-next-label">Next</span></button>
+        <button class="big-btn" id="btn-again"><svg><use href="#i-again"/></svg>Play again</button>
+      </div>
+      <button class="text-btn" id="btn-menu-end">Все локации</button>
+      <button class="text-btn" data-stats>Статистика для родителей</button>
+    </div>
+  </div>
+
+  <div class="screen" id="stats" hidden role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="sheet">
+      <header><h2 id="stats-title">Как справляется ребёнок</h2><button class="icon-btn" id="stats-close" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></header>
+      <div class="seg" role="tablist" aria-label="Период"><button role="tab" id="tab-now" aria-selected="true">Эта игра</button><button role="tab" id="tab-all" aria-selected="false">Все игры</button></div>
+      <div id="stats-body" class="grp-s" style="gap:16px"></div>
+      <footer><span>Статистика хранится только в этом браузере.</span><button class="text-btn" id="stats-reset">Сбросить всю статистику</button></footer>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const T = THREE, PI = Math.PI;
+const $ = s => document.querySelector(s);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ease = {
+  io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  out: t => 1 - Math.pow(1 - t, 3),
+  lin: t => t,
+  back: t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+};
+
+/* ---------- time, tweens ---------- */
+let gen = 0;                       // bumped on restart: every pending wait/tween of the old run is abandoned
+const anims = new Set();
+const wait = ms => { const g = gen; return new Promise(r => setTimeout(() => { if (g === gen) r(); }, ms)); };
+function anim(dur, fn, e = ease.io) {
+  return new Promise(res => { anims.add({ t: 0, dur: Math.max(dur, 1e-4), fn, e, res }); fn(e(0), 0); });
+}
+function stepAnims(dt) {
+  for (const a of [...anims]) {
+    a.t += dt; const k = Math.min(1, a.t / a.dur); a.fn(a.e(k), k);
+    if (k >= 1) { anims.delete(a); a.res(); }
+  }
+}
+function pose(obj, to, dur = .8, arc = 0, e = ease.io) {
+  const p0 = obj.position.clone(), q0 = obj.quaternion.clone(), s0 = obj.scale.clone();
+  const p1 = to.p ? new T.Vector3(...to.p) : p0;
+  const q1 = to.r ? new T.Quaternion().setFromEuler(new T.Euler(...to.r)) : q0;
+  const s1 = to.s === undefined ? s0 : Array.isArray(to.s) ? new T.Vector3(...to.s) : new T.Vector3(to.s, to.s, to.s);
+  return anim(dur, (t, k) => {
+    obj.position.lerpVectors(p0, p1, t); if (arc) obj.position.y += Math.sin(PI * k) * arc;
+    obj.quaternion.copy(q0).slerp(q1, clamp(t, 0, 1)); obj.scale.lerpVectors(s0, s1, t);
+  }, e);
+}
+const hop = (o, h = .45, dur = .42, n = 1) => { const y0 = o.position.y; return anim(dur * n, (t, k) => { o.position.y = y0 + Math.abs(Math.sin(PI * k * n)) * h; }, ease.lin); };
+const squash = (o, dur = .45) => anim(dur, (t, k) => { const s = Math.sin(PI * k); o.scale.set(1 + s * .16, 1 - s * .12 + Math.sin(PI * 2 * k) * .1, 1 + s * .16); }, ease.lin).then(() => o.scale.set(1, 1, 1));
+
+/* ---------- little modelling kit ---------- */
+const col = h => new T.Color(h).convertSRGBToLinear();
+function M(h, o) {
+  const p = Object.assign({ color: col(h), roughness: .5, metalness: 0 }, o), phys = p.physical; delete p.physical;
+  const m = phys ? new T.MeshPhysicalMaterial(p) : new T.MeshStandardMaterial(p);
+  if (o && (o.emissive || o.transparent)) m.userData.noGlow = true;
+  return m;
+}
+const glowM = (h, k = .6, o) => M(h, Object.assign({ emissive: col(h), emissiveIntensity: k }, o));
+function mk(geo, h, o) { const m = new T.Mesh(geo, M(h, o)); m.castShadow = true; m.receiveShadow = true; return m; }
+const sph = (r, h, o) => mk(new T.SphereGeometry(r, 28, 20), h, o);
+const cyl = (rt, rb, ht, h, o, seg = 28) => mk(new T.CylinderGeometry(rt, rb, ht, seg), h, o);
+const cone = (r, ht, h, o) => mk(new T.ConeGeometry(r, ht, 24), h, o);
+const box = (w, ht, d, h, o) => mk(new T.BoxGeometry(w, ht, d), h, o);
+const tor = (R, r, h, arc = PI * 2, o) => mk(new T.TorusGeometry(R, r, 14, 40, arc), h, o);
+function rboxGeo(w, h, d, r) {
+  r = Math.min(r, w / 2 - .002, h / 2 - .002, d / 2 - .002);
+  const b = r * .6, iw = w - 2 * b, ih = h - 2 * b, cr = Math.max(r - b, .002), x = -iw / 2, y = -ih / 2, s = new T.Shape();
+  s.moveTo(x + cr, y); s.lineTo(x + iw - cr, y); s.quadraticCurveTo(x + iw, y, x + iw, y + cr);
+  s.lineTo(x + iw, y + ih - cr); s.quadraticCurveTo(x + iw, y + ih, x + iw - cr, y + ih);
+  s.lineTo(x + cr, y + ih); s.quadraticCurveTo(x, y + ih, x, y + ih - cr); s.lineTo(x, y + cr); s.quadraticCurveTo(x, y, x + cr, y);
+  const g = new T.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 5, steps: 1 });
+  g.translate(0, 0, -(d - 2 * b) / 2); return g;
+}
+const rbox = (w, h, d, r, c, o) => mk(rboxGeo(w, h, d, r), c, o);
+function starGeo(R, depth = .08) {
+  const s = new T.Shape();
+  for (let i = 0; i < 10; i++) { const a = PI / 2 + i * PI / 5, r = i % 2 ? R * .48 : R; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const g = new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: R * .06, bevelThickness: R * .06, bevelSegments: 2 }); g.translate(0, 0, -depth / 2); return g;
+}
+function triGeo(w, h, d) { const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0); const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; }
+function tube(pts, r, h, o) { return mk(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 24, r, 10, false), h, o); }
+function stick(a, b, r, h, o) {
+  const va = new T.Vector3(...a), vb = new T.Vector3(...b), m = cyl(r, r, va.distanceTo(vb), h, o, 10);
+  m.position.copy(va).add(vb).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), vb.clone().sub(va).normalize()); return m;
+}
+function beakGeo(len, r0, bend, flat = .86) {
+  const g = new T.CylinderGeometry(1, 1, 1, 26, 18), p = g.attributes.position, R = len / Math.abs(bend), sgn = Math.sign(bend);
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getY(i) + .5, th = u * Math.abs(bend), r = r0 * Math.pow(Math.max(0, 1 - u * u), .62);
+    const x = -p.getX(i) * r * flat, y = p.getZ(i) * r;
+    p.setXYZ(i, x, sgn * -R * (1 - Math.cos(th)) + y * Math.cos(th), R * Math.sin(th) + sgn * y * Math.sin(th));
+  }
+  g.computeVertexNormals(); return g;
+}
+const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+const rot = (m, x, y, z) => { m.rotation.set(x, y, z); return m; };
+const sc = (m, x, y, z) => { m.scale.set(x, y === undefined ? x : y, z === undefined ? x : z); return m; };
+const grp = (...k) => { const g = new T.Group(); k.forEach(o => o && g.add(o)); return g; };
+const noShadow = g => { g.traverse(o => { o.castShadow = false; }); return g; };
+
+const C = { red: 0xff4747, coral: 0xff6f59, orange: 0xff9f1c, yellow: 0xffd23f, green: 0x43c463, lime: 0x8ee35a, mint: 0x8ee3d0, blue: 0x2f8fe8,
+  sky: 0x8fd8ff, navy: 0x2b3f8f, purple: 0x8a5cf6, pink: 0xff6fa8, white: 0xffffff, cream: 0xfff1d0, wood: 0xeb9a5c, brown: 0x9a5b34, dark: 0x3b3b4d, skin: 0xffc9a3, grey: 0xaab6c4 };
+
+/* ---------- procedural textures and material presets ---------- */
+function tex(w, h, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; t.encoding = T.sRGBEncoding; return t;
+}
+function speckle(x, w, h, amt) { const d = x.getImageData(0, 0, w, h), a = d.data; for (let i = 0; i < a.length; i += 4) { const n = (Math.random() - .5) * amt; a[i] += n; a[i + 1] += n; a[i + 2] += n; } x.putImageData(d, 0, 0); }
+const TX = {};
+TX.grain = tex(512, 512, (x, w, h) => {
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 150; i++) { const y = Math.random() * h, amp = Math.random() * 5, f = (1 + Math.floor(Math.random() * 3)) * 2 * PI / w, ph = Math.random() * 6; x.strokeStyle = `rgba(110,60,20,${.04 + Math.random() * .1})`; x.lineWidth = .6 + Math.random() * 2.2; x.beginPath(); for (let u = 0; u <= w; u += 16) x.lineTo(u, y + Math.sin(u * f + ph) * amp); x.stroke(); }
+  speckle(x, w, h, 10);
+});
+TX.floor = tex(1024, 512, (x, w, h) => {
+  const rows = 6, rh = h / rows;
+  for (let r = 0; r < rows; r++) {
+    let px = -Math.random() * 300;
+    while (px < w) {
+      const len = 260 + Math.random() * 300; x.fillStyle = `hsl(${27 + Math.random() * 6},${62 + Math.random() * 10}%,${58 + Math.random() * 8}%)`; x.fillRect(px, r * rh, len, rh);
+      for (let i = 0; i < 16; i++) { const y = r * rh + Math.random() * rh; x.strokeStyle = `rgba(125,72,26,${.05 + Math.random() * .11})`; x.lineWidth = .5 + Math.random() * 1.6; x.beginPath(); x.moveTo(px, y); x.bezierCurveTo(px + len * .3, y + (Math.random() - .5) * 8, px + len * .6, y + (Math.random() - .5) * 8, px + len, y + (Math.random() - .5) * 4); x.stroke(); }
+      x.fillStyle = 'rgba(95,52,20,.5)'; x.fillRect(px + len - 1.5, r * rh, 3, rh); px += len;
+    }
+    x.fillStyle = 'rgba(95,52,20,.55)'; x.fillRect(0, r * rh - 1.5, w, 3);
+  }
+  speckle(x, w, h, 8);
+}, 2, 2);
+const wallTex = (rx, c1 = '#5fd2bd', c2 = '#72dccb') => tex(256, 256, (x, w, h) => {
+  x.fillStyle = c1; x.fillRect(0, 0, w, h); x.fillStyle = c2; for (let i = 0; i < 4; i++) x.fillRect(i * 64 + 8, 0, 28, h);
+  x.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(i * 64 + 50, j * 64 + (i % 2 ? 16 : 48), 3.2, 0, 7); x.fill(); }
+  speckle(x, w, h, 7);
+}, rx, 4.2);
+TX.tiles = tex(256, 256, (x, w, h) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#a5daee' : '#fff6e6'; x.fillRect(i * 128, j * 128, 128, 128); } x.strokeStyle = 'rgba(110,125,140,.4)'; x.lineWidth = 3; for (let i = 0; i <= 2; i++) { x.beginPath(); x.moveTo(i * 128, 0); x.lineTo(i * 128, h); x.moveTo(0, i * 128); x.lineTo(w, i * 128); x.stroke(); } speckle(x, w, h, 8); }, 6.5, 4.2);
+TX.wtile = tex(128, 128, (x, w, h) => { x.fillStyle = '#fdfdf8'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(150,160,170,.55)'; x.lineWidth = 3; x.strokeRect(0, 0, w, h); x.beginPath(); x.moveTo(64, 0); x.lineTo(64, h); x.moveTo(0, 64); x.lineTo(w, 64); x.stroke(); speckle(x, w, h, 6); }, 14, 1);
+TX.gingham = tex(128, 128, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,71,71,.5)'; x.fillRect(0, 0, 64, h); x.fillRect(0, 0, w, 64); }, 6, 3);
+TX.fabric = tex(256, 256, (x, w, h) => { x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 4) { x.fillStyle = i % 8 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)'; x.fillRect(i, 0, 2, h); x.fillRect(0, i, w, 2); } speckle(x, w, h, 60); }, 3, 3);
+TX.fur = tex(256, 256, (x, w, h) => { x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const px = Math.random() * w, py = Math.random() * h, l = 4 + Math.random() * 9, a = PI / 2 + (Math.random() - .5) * .9; x.strokeStyle = Math.random() < .5 ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.35)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); } }, 3, 2);
+TX.feather = tex(256, 256, (x, w, h) => {
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); const rows = 8, rh = h / rows, n = 8;
+  for (let r = 0; r <= rows; r++) for (let i = 0; i <= n; i++) { const cx = (i + (r % 2 ? .5 : 0)) * w / n, cy = r * rh, g = x.createRadialGradient(cx, cy - rh * .2, rh * .2, cx, cy, rh * 1.05); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.78, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,45,120,.14)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, rh * 1.05, 0, PI); x.fill(); }
+}, 4, 3);
+TX.rug = tex(1024, 1024, (x, w, h) => {
+  const c = w / 2, ring = (r, cl) => { x.fillStyle = cl; x.beginPath(); x.arc(c, c, r * c, 0, 7); x.fill(); };
+  ring(1, '#6f5ce8'); ring(.9, '#8a78f5'); ring(.84, '#fff7ea'); ring(.72, '#ff6fa8'); ring(.66, '#ff8cba'); ring(.4, '#fff7ea'); ring(.36, '#ffd23f');
+  x.setLineDash([14, 10]); x.lineWidth = 5; [[.95, 'rgba(255,255,255,.7)'], [.78, 'rgba(255,111,168,.8)'], [.53, 'rgba(255,255,255,.75)'], [.2, 'rgba(255,159,28,.8)']].forEach(([r, cl]) => { x.strokeStyle = cl; x.beginPath(); x.arc(c, c, r * c, 0, 7); x.stroke(); });
+  x.setLineDash([]); x.globalAlpha = .07; x.fillStyle = '#000'; for (let i = 0; i < w; i += 6) { x.fillRect(i, 0, 2, h); x.fillRect(0, i, w, 2); } x.globalAlpha = 1; speckle(x, w, h, 14);
+});
+TX.grass = tex(512, 512, (x, w, h) => {
+  x.fillStyle = '#6fce4c'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '150,225,90' : '70,170,60'},.12)`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 30 + Math.random() * 70, 0, 7); x.fill(); }
+  for (let i = 0; i < 5000; i++) { const px = Math.random() * w, py = Math.random() * h; x.strokeStyle = `hsla(${95 + Math.random() * 30},${55 + Math.random() * 20}%,${35 + Math.random() * 30}%,.5)`; x.lineWidth = 1.3; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (Math.random() - .5) * 5, py - 4 - Math.random() * 8); x.stroke(); }
+}, 30, 9);
+TX.asphalt = tex(256, 256, (x, w, h) => { x.fillStyle = '#5a6072'; x.fillRect(0, 0, w, h); speckle(x, w, h, 38); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .12})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, 36, 1.4);
+TX.pave = tex(256, 256, (x, w, h) => { x.fillStyle = '#e8e0cf'; x.fillRect(0, 0, w, h); speckle(x, w, h, 16); x.strokeStyle = 'rgba(120,105,85,.5)'; x.lineWidth = 3; x.strokeRect(0, 0, w, h); x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.stroke(); }, 50, 1);
+TX.plaster = tex(256, 256, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(200,170,120,${Math.random() * .07})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 20 + Math.random() * 50, 0, 7); x.fill(); } speckle(x, w, h, 14); }, 2, 2);
+TX.shingle = tex(256, 256, (x, w, h) => {
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); const rows = 4, rh = h / rows, tw = w / 4;
+  for (let r = 0; r < rows; r++) for (let i = -1; i < 5; i++) { const px = (i + (r % 2 ? .5 : 0)) * tw, py = r * rh; x.fillStyle = `rgba(120,20,20,${.04 + Math.random() * .16})`; x.fillRect(px, py, tw, rh); x.fillStyle = 'rgba(60,0,0,.36)'; x.fillRect(px, py + rh - 5, tw, 5); x.fillRect(px, py, 3, rh); }
+  speckle(x, w, h, 12);
+}); TX.shingle.rotation = PI / 2;
+TX.bark = tex(256, 256, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { const px = Math.random() * w; x.strokeStyle = `rgba(60,30,10,${.1 + Math.random() * .3})`; x.lineWidth = 1 + Math.random() * 4; x.beginPath(); x.moveTo(px, 0); x.bezierCurveTo(px + 10, h * .3, px - 10, h * .6, px, h); x.stroke(); } speckle(x, w, h, 20); }, 3, 1);
+TX.leaf = tex(256, 256, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); for (let i = 0; i < 520; i++) { x.fillStyle = Math.random() < .5 ? `rgba(20,90,30,${.08 + Math.random() * .16})` : `rgba(255,255,190,${.06 + Math.random() * .12})`; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 5 + Math.random() * 10, 3 + Math.random() * 6, Math.random() * 3, 0, 7); x.fill(); } }, 3, 2);
+TX.wicker = tex(128, 128, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { if ((i + j) % 2) { x.fillStyle = 'rgba(120,70,10,.3)'; x.fillRect(i * 16, j * 16, 16, 16); } x.strokeStyle = 'rgba(90,50,5,.4)'; x.strokeRect(i * 16 + .5, j * 16 + .5, 15, 15); } }, 10, 3);
+TX.glow = tex(128, 128, (x, w, h) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+TX.shade = tex(64, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(45,25,60,0)'); g.addColorStop(.6, 'rgba(45,25,60,.1)'); g.addColorStop(1, 'rgba(45,25,60,.4)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+TX.view = tex(512, 430, (x, w, h) => {
+  let g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5fbaf7'); g.addColorStop(.7, '#c9ecff'); g.addColorStop(1, '#eaf8ff'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  g = x.createRadialGradient(400, 80, 6, 400, 80, 120); g.addColorStop(0, 'rgba(255,250,200,1)'); g.addColorStop(.25, 'rgba(255,236,140,.9)'); g.addColorStop(1, 'rgba(255,236,140,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  const cloud = (cx, cy, k) => { x.fillStyle = 'rgba(255,255,255,.95)'; [[0, 0, 34], [-36, 8, 24], [36, 9, 26], [10, -16, 24]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(cx + dx * k, cy + dy * k, r * k, 0, 7); x.fill(); }); };
+  cloud(130, 110, 1); cloud(300, 190, .7);
+  x.fillStyle = '#8fd97a'; x.beginPath(); x.moveTo(0, h); x.lineTo(0, 330); x.quadraticCurveTo(140, 250, 300, 320); x.quadraticCurveTo(420, 370, w, 300); x.lineTo(w, h); x.fill();
+  x.fillStyle = '#6cc65c'; x.beginPath(); x.moveTo(0, h); x.lineTo(0, 380); x.quadraticCurveTo(200, 330, w, 390); x.lineTo(w, h); x.fill();
+  x.fillStyle = '#8a5a34'; x.fillRect(96, 300, 14, 70); x.fillStyle = '#3fae52'; [[103, 280, 40], [80, 300, 28], [128, 300, 30]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); });
+});
+TX.art = tex(256, 216, (x, w, h) => {
+  x.fillStyle = '#fff6dc'; x.fillRect(0, 0, w, h); x.lineWidth = 13;
+  ['#ff4747', '#ff9f1c', '#ffd23f', '#43c463', '#2f8fe8', '#8a5cf6'].forEach((c, i) => { x.strokeStyle = c; x.beginPath(); x.arc(w / 2, h * .82, 100 - i * 13, PI, 0); x.stroke(); });
+  x.fillStyle = '#fff'; [[52, 176], [204, 176]].forEach(([a, b]) => [[0, 0, 22], [-20, 6, 15], [20, 6, 16]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(a + dx, b + dy, r, 0, 7); x.fill(); }));
+});
+const flat = (t, w, h, o) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial(Object.assign({ map: t }, o))); m.material.userData.noGlow = true; return m; };
+const glowSprite = (c, size, op = .7) => { const s = new T.Sprite(new T.SpriteMaterial({ map: TX.glow, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: op })); s.scale.setScalar(size); return s; };
+const PL = { physical: true, roughness: .3, clearcoat: .4, clearcoatRoughness: .3 };       // glossy toy plastic, paint, ceramic
+const FB = { roughness: .95, bumpMap: TX.fabric, bumpScale: .012 };                           // cloth
+const FUR = { roughness: 1, bumpMap: TX.fur, bumpScale: .03 };                                // plush and fur
+const WD = { map: TX.grain, roughness: .55 };                                                 // wood
+const MT = { metalness: 1, roughness: .25 };                                                  // metal
+const IRON = { metalness: .6, roughness: .45 };
+const LEAF = { map: TX.leaf, roughness: .8, bumpMap: TX.leaf, bumpScale: .05 };
+const BARK = { map: TX.bark, roughness: .95, bumpMap: TX.bark, bumpScale: .05 };
+const FE = { map: TX.feather, bumpMap: TX.feather, bumpScale: .012, roughness: .6 };        // Kiki's feathers
+function makeEnv(r) {            // a small studio: soft sky dome plus a few light panels, baked into a reflection map
+  const s = new T.Scene(), geo = new T.SphereGeometry(40, 32, 16), p = geo.attributes.position, cs = new Float32Array(p.count * 3);
+  const top = [.2, .28, .42], hor = [.36, .34, .31], bot = [.2, .15, .11];
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 40, k = Math.pow(Math.abs(y), .6), b = y > 0 ? top : bot; for (let j = 0; j < 3; j++) cs[i * 3 + j] = lerp(hor[j], b[j], k); }
+  geo.setAttribute('color', new T.BufferAttribute(cs, 3)); s.add(new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+  const panel = (x, y, z, sx, sy, sz, i, t) => { const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), new T.MeshBasicMaterial()); m.material.color.setRGB(i * t[0], i * t[1], i * t[2]); m.position.set(x, y, z); s.add(m); };
+  panel(9, 16, 11, 6, .5, 6, 9, [1, .95, .85]); panel(-18, 6, 4, .5, 6, 7, 3, [.85, .93, 1]); panel(0, 5, 24, 9, 5, .5, 2.2, [1, 1, 1]); panel(15, 4, -14, 4, 4, .5, 4, [1, .9, .75]);
+  const pm = new T.PMREMGenerator(r), t = pm.fromScene(s, .04).texture; pm.dispose(); return t;
+}
+
+/* ---------- models: room ---------- */
+const Models = {
+  bed() {
+    const g = new T.Group();
+    [[-1.1, -1.65], [1.1, -1.65], [-1.1, 1.65], [1.1, 1.65]].forEach(([x, z]) => g.add(at(cyl(.11, .08, .5, C.brown), x, .25, z)));
+    g.add(at(rbox(2.5, .34, 3.6, .1, C.wood, WD), 0, .62, 0));
+    g.add(at(rbox(2.3, .3, 3.4, .12, C.white, FB), 0, .92, 0));
+    g.add(at(rbox(2.5, 1.6, .26, .14, C.wood, WD), 0, 1.2, -1.74));
+    g.add(at(mk(starGeo(.3), C.yellow), 0, 1.5, -1.58));
+    const pillow = at(rbox(1.5, .3, .86, .14, 0xe3f4ff, FB), 0, 1.2, -1.1);
+    const blanket = at(rbox(2.42, .22, 2.2, .1, C.pink, FB), 0, 1.12, .55);
+    blanket.add(at(rbox(2.44, .23, .34, .1, C.white, FB), 0, 0, -.82));
+    [[-.7, .2], [.5, -.25], [-.1, .65], [.75, .6]].forEach(([x, z]) => blanket.add(rot(at(mk(starGeo(.16, .02), C.yellow), x, .12, z), -PI / 2, 0, x)));
+    g.add(pillow, blanket); g.userData = { pillow, blanket }; return g;
+  },
+  chair() {
+    const g = new T.Group(), Y = C.orange;
+    [[-.36, -.36], [.36, -.36], [-.36, .36], [.36, .36]].forEach(([x, z]) => g.add(at(cyl(.06, .05, .72, C.brown, WD), x, .36, z)));
+    g.add(at(rbox(.92, .14, .92, .06, Y, WD), 0, .78, 0));
+    g.add(at(rbox(.92, .86, .12, .06, Y, WD), 0, 1.36, -.4));
+    g.add(at(mk(starGeo(.17, .04), C.white), 0, 1.42, -.33)); return g;
+  },
+  ball() {
+    const geo = new T.SphereGeometry(.46, 36, 24).toNonIndexed(), p = geo.attributes.position, cs = new Float32Array(p.count * 3);
+    const pal = [C.red, C.white, C.blue, C.yellow, C.white, C.green].map(col);
+    for (let i = 0; i < p.count; i += 3) {
+      const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+      const c = pal[Math.floor(((Math.atan2(cz, cx) + PI) / (2 * PI)) * 6) % 6];
+      for (let k = 0; k < 3; k++) { cs[(i + k) * 3] = c.r; cs[(i + k) * 3 + 1] = c.g; cs[(i + k) * 3 + 2] = c.b; }
+    }
+    geo.setAttribute('color', new T.BufferAttribute(cs, 3));
+    const m = new T.Mesh(geo, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: .28, clearcoat: .6, clearcoatRoughness: .3 })); m.castShadow = true; m.rotation.set(.5, 0, .35);
+    return grp(m, at(sph(.08, C.white), .2, .4, .12));
+  },
+  cat() {
+    const g = new T.Group(), O = 0xff9838, O2 = 0xffc58a;
+    const body = sc(at(sph(.42, O, FUR), 0, .3, 0), 1.35, .72, .9); g.add(body);
+    [-.25, 0, .25].forEach(x => g.add(rot(sc(at(tor(.3, .035, 0xe57a1c, PI), x, .3, 0), 1, 1, .9), 0, PI / 2, 0)));
+    const head = new T.Group(); head.position.set(.5, .4, .16); head.rotation.y = -.5; g.add(head);
+    head.add(sph(.31, O, FUR));
+    [-1, 1].forEach(s => { head.add(rot(at(cone(.13, .24, O, FUR), s * .18, .28, 0), 0, 0, -s * .25)); head.add(rot(at(cone(.07, .14, C.pink), s * .18, .27, .05), 0, 0, -s * .25)); });
+    head.add(sc(at(sph(.14, C.white), 0, -.09, .24), 1.25, .8, .7)); head.add(at(sph(.045, C.pink), 0, -.04, .33));
+    const eyes = [-1, 1].map(s => { const e = sc(at(sph(.055, 0x25331f, { roughness: .2 }), s * .12, .06, .27), 1, .15, .5); head.add(e); return e; });
+    const tail = new T.Group(); tail.position.set(-.5, .25, 0); g.add(tail);
+    tail.add(tube([[0, 0, 0], [-.25, .08, .2], [-.15, .1, .5], [.2, .02, .58]], .07, O, FUR)); tail.add(at(sph(.08, O2), .2, .02, .58));
+    g.userData = { head, eyes, tail, body }; return g;
+  },
+  teddy() {
+    const g = new T.Group(), B = 0xb9773f, L = 0xedc594;
+    g.add(sc(at(sph(.37, B, FUR), 0, .44, 0), 1, 1.1, .9)); g.add(sc(at(sph(.25, L, FUR), 0, .42, .2), 1, 1.1, .6));
+    const head = new T.Group(); head.position.set(0, 1.02, .02); g.add(head);
+    head.add(sph(.33, B, FUR));
+    [-1, 1].forEach(s => { head.add(at(sph(.13, B, FUR), s * .26, .26, 0)); head.add(at(sph(.075, L, FUR), s * .26, .26, .08)); head.add(at(sph(.047, C.dark, { roughness: .2 }), s * .12, .08, .29)); });
+    head.add(sc(at(sph(.15, L, FUR), 0, -.08, .26), 1, .85, .8)); head.add(at(sph(.055, C.dark), 0, -.03, .39));
+    const arm = s => { const p = new T.Group(); p.position.set(s * .33, .72, .02); p.add(sc(at(sph(.13, B, FUR), s * .14, -.14, .06), 1, 2, 1)); p.children[0].rotation.z = s * .7; g.add(p); return p; };
+    const armL = arm(-1), armR = arm(1);
+    [-1, 1].forEach(s => { g.add(sc(at(sph(.17, B, FUR), s * .22, .15, .3), 1, 1, 1.6)); g.add(sc(at(sph(.1, L, FUR), s * .22, .15, .54), 1, 1, .4)); });
+    g.add(rot(at(mk(starGeo(.09, .03), C.red), 0, .7, .3), 0, 0, 0));
+    g.userData = { armR, armL }; return g;
+  },
+  doll() {
+    const g = new T.Group(), body = new T.Group(); g.add(body);
+    [-1, 1].forEach(s => { body.add(at(cyl(.05, .05, .32, C.skin), s * .1, .18, 0)); body.add(sc(at(sph(.09, C.red), s * .1, .05, .04), 1, .7, 1.5)); });
+    body.add(at(cyl(.13, .4, .62, C.purple, FB), 0, .6, 0)); body.add(at(cyl(.41, .41, .06, C.white), 0, .31, 0));
+    [-1, 1].forEach(s => { body.add(rot(at(cyl(.045, .045, .38, C.skin), s * .26, .68, 0), 0, 0, s * .6)); });
+    const head = new T.Group(); head.position.set(0, 1.12, 0); body.add(head);
+    head.add(sph(.25, C.skin)); head.add(sc(at(sph(.27, C.yellow, FUR), 0, .05, -.05), 1, 1, 1));
+    [-1, 1].forEach(s => { head.add(at(sph(.12, C.yellow, FUR), s * .32, -.04, -.02)); head.add(at(sph(.05, C.red), s * .24, .06, .0)); head.add(at(sph(.036, C.dark), s * .09, 0, .225)); head.add(sc(at(sph(.05, C.pink), s * .15, -.07, .19), 1, .7, .4)); });
+    head.add(sc(at(sph(.04, C.red), 0, -.1, .225), 1.3, .6, .5));
+    return g;
+  },
+  book() {
+    const g = new T.Group();
+    g.add(at(rbox(.66, .88, .18, .03, C.red), 0, .44, 0)); g.add(at(box(.6, .8, .13, C.white), .04, .44, 0));
+    g.add(at(rbox(.36, .22, .03, .01, C.yellow), 0, .58, .09)); g.add(at(mk(starGeo(.1, .02), C.yellow), 0, .28, .09)); return g;
+  },
+  lamp() {
+    const g = new T.Group();
+    g.add(at(cyl(.3, .34, .1, C.red, PL), 0, .05, 0)); g.add(at(cyl(.045, .045, .7, C.white, MT), 0, .45, 0));
+    const shade = at(mk(new T.CylinderGeometry(.2, .44, .46, 28, 1, true), C.yellow, { emissive: col(0xffd23f), emissiveIntensity: .05, side: T.DoubleSide }), 0, .97, 0);
+    const bulb = at(sph(.11, 0xfff3c2, { emissive: col(0xffe9a0), emissiveIntensity: .05 }), 0, .84, 0);
+    const light = new T.PointLight(0xffdf9a, 0, 7, 2); light.position.set(0, .8, .2);
+    g.add(shade, bulb, light); g.userData = { shade, bulb, light }; return g;
+  },
+  cup() {
+    const g = new T.Group(), K = 0x18c2b4;
+    g.add(at(cyl(.28, .2, .46, K, PL), 0, .23, 0)); g.add(rot(at(tor(.27, .03, C.white), 0, .46, 0), PI / 2, 0, 0));
+    g.add(at(cyl(.25, .25, .02, 0x7a4a2a), 0, .45, 0)); g.add(rot(at(tor(.15, .045, K, PI, PL), .27, .23, 0), 0, 0, -PI / 2));
+    g.add(at(mk(starGeo(.09, .02), C.yellow), 0, .24, .25));
+    const steam = new T.Group(); for (let i = 0; i < 3; i++) steam.add(noShadow(sph(.07, C.white, { transparent: true, opacity: .75 })));
+    steam.visible = false; g.add(steam); g.userData = { steam }; return g;
+  },
+  clock() {
+    const g = new T.Group();
+    g.add(rot(cyl(.62, .62, .14, C.red, PL), PI / 2, 0, 0)); g.add(rot(at(cyl(.5, .5, .04, C.white), 0, 0, .07), PI / 2, 0, 0));
+    for (let i = 0; i < 12; i++) { const a = i * PI / 6; g.add(at(sph(i % 3 ? .025 : .045, i % 3 ? C.grey : C.navy), Math.sin(a) * .41, Math.cos(a) * .41, .1)); }
+    const hh = new T.Group(), mh = new T.Group(); hh.position.z = mh.position.z = .11;
+    hh.add(at(rbox(.08, .28, .03, .012, C.navy), 0, .12, 0)); mh.add(at(rbox(.06, .4, .03, .012, C.navy), 0, .18, .02)); hh.rotation.z = -1; mh.rotation.z = .6;
+    g.add(hh, mh, at(sph(.05, C.yellow), 0, 0, .13)); g.userData = { hh, mh }; return g;
+  },
+  train() {
+    const g = new T.Group();
+    g.add(at(rbox(1.56, .16, .64, .05, C.dark), 0, .27, 0));
+    [-.5, 0, .5].forEach(x => [-1, 1].forEach(s => { g.add(rot(at(cyl(.18, .18, .1, C.dark), x, .18, s * .34), PI / 2, 0, 0)); g.add(rot(at(cyl(.08, .08, .12, C.yellow, PL), x, .18, s * .35), PI / 2, 0, 0)); }));
+    g.add(rot(at(cyl(.28, .28, .84, C.blue, PL), .3, .63, 0), 0, 0, PI / 2)); g.add(sc(at(sph(.27, C.sky), .72, .63, 0), .3, 1, 1));
+    [-1, 1].forEach(s => g.add(at(sph(.05, C.dark), .8, .7, s * .1)));
+    g.add(at(cyl(.08, .1, .3, C.red, PL), .52, 1.02, 0)); g.add(at(cyl(.15, .1, .1, C.red, PL), .52, 1.2, 0)); g.add(at(sph(.11, C.yellow, PL), .14, .92, 0));
+    g.add(at(rbox(.62, .78, .64, .07, C.red, PL), -.44, .74, 0)); g.add(at(box(.34, .3, .66, C.sky), -.44, .86, 0)); g.add(at(rbox(.78, .1, .78, .04, C.yellow, PL), -.44, 1.17, 0));
+    return g;
+  },
+  box() {
+    const g = new T.Group();
+    g.add(at(rbox(1.25, .78, .9, .08, C.purple), 0, .39, 0)); g.add(at(mk(starGeo(.24, .05), C.yellow), 0, .4, .46));
+    g.add(at(box(1.05, .04, .7, 0xffe36e, { emissive: col(0xffd23f), emissiveIntensity: .9 }), 0, .775, 0));
+    const lid = new T.Group(); lid.position.set(0, .78, -.45); lid.add(at(rbox(1.31, .2, .96, .08, 0x6f45e0), 0, .1, .45)); lid.add(at(rbox(.3, .12, .06, .02, C.yellow), 0, .06, .93));
+    g.add(lid); g.userData = { lid }; return g;
+  },
+  desk() {
+    const g = new T.Group();
+    g.add(at(rbox(2.8, .14, 1.36, .05, C.cream, WD), 0, 1.25, 0));
+    [[-1.2, -.5], [1.2, -.5], [-1.2, .5], [1.2, .5]].forEach(([x, z]) => g.add(at(cyl(.075, .06, 1.2, C.coral), x, .6, z))); return g;
+  },
+  window() {
+    const g = new T.Group(), w = 2.5, h = 2.1;
+    g.add(at(flat(TX.view, w, h, { toneMapped: false }), 0, 0, .02));
+    g.add(at(box(w, h, .02, 0xffffff, { transparent: true, opacity: .14, roughness: .03 }), 0, 0, .09));
+    g.add(at(rbox(w + .34, .2, .22, .06, C.white), 0, h / 2 + .02, .06), at(rbox(w + .34, .2, .22, .06, C.white), 0, -h / 2 - .02, .06));
+    [-1, 1].forEach(s => g.add(at(rbox(.2, h + .24, .22, .06, C.white), s * (w / 2 + .07), 0, .06)));
+    g.add(at(box(.1, h, .12, C.white), 0, 0, .05), at(box(w, .1, .12, C.white), 0, 0, .05));
+    g.add(at(rbox(w + .8, .14, .74, .05, C.white), 0, -h / 2 - .13, .34));
+    [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) g.add(at(cyl(.085, .1, h + .62, i % 2 ? 0xff7d68 : C.coral, FB, 14), s * (w / 2 + .12 + i * .1), .02, .22 + (i % 2) * .03)); g.add(at(sph(.08, C.brown), s * (w / 2 + .78), h / 2 + .34, .22)); });
+    g.add(rot(at(cyl(.045, .045, w + 1.5, C.brown), 0, h / 2 + .34, .22), 0, 0, PI / 2)); return g;
+  },
+  door() {
+    const g = new T.Group();
+    [-1, 1].forEach(s => g.add(at(rbox(.18, 3.56, .26, .06, C.white), s * .89, 1.78, 0))); g.add(at(rbox(1.96, .18, .26, .06, C.white), 0, 3.52, 0));
+    g.add(at(box(1.62, 3.42, .04, 0xfff6c4, { emissive: col(0xfff0a8), emissiveIntensity: 1 }), 0, 1.71, -.06));
+    const leaf = new T.Group(); leaf.position.set(-.8, 0, .05);
+    leaf.add(at(rbox(1.6, 3.4, .12, .05, 0xff6f59, WD), .8, 1.72, 0));
+    leaf.add(at(rbox(1.1, 1.15, .05, .03, 0xff8f7c), .8, 2.5, .06), at(rbox(1.1, 1.15, .05, .03, 0xff8f7c), .8, .95, .06));
+    leaf.add(at(sph(.1, 0xffc94a, { metalness: 1, roughness: .22 }), 1.4, 1.7, .13));
+    g.add(leaf); g.userData = { leaf }; return g;
+  },
+  shelf() { return grp(at(rbox(3.1, .14, .78, .05, C.white), 0, -.07, 0), at(rbox(.12, .42, .5, .04, C.orange), -1.15, -.3, -.08), at(rbox(.12, .42, .5, .04, C.orange), 1.15, -.3, -.08)); },
+  basket() {
+    const g = new T.Group(), K = 0xf6bd60, WK = { map: TX.wicker, roughness: .85 };
+    const side = mk(new T.CylinderGeometry(.64, .5, .64, 28, 1, true), K, { side: T.DoubleSide, map: TX.wicker, roughness: .85 }); side.position.y = .32; g.add(side);
+    g.add(at(cyl(.5, .5, .05, 0xd9963a, WK), 0, .03, 0)); g.add(rot(at(tor(.64, .055, 0xd9963a, PI * 2, WK), 0, .64, 0), PI / 2, 0, 0)); g.add(rot(at(tor(.57, .03, 0xd9963a), 0, .32, 0), PI / 2, 0, 0)); return g;
+  },
+  rug() {
+    const m = new T.Mesh(new T.CylinderGeometry(2.45, 2.45, .05, 64), [M(0x6f5ce8, FB), M(0xffffff, { map: TX.rug, roughness: .95, bumpMap: TX.fabric, bumpScale: .012 }), M(0x6f5ce8)]);
+    m.position.y = .025; m.receiveShadow = true; return grp(m);
+  },
+  plant() {
+    const g = new T.Group(); g.add(at(cyl(.38, .27, .52, 0xe8743c, { roughness: .8 }), 0, .26, 0)); g.add(at(cyl(.34, .34, .03, 0x5a3a26, { roughness: 1 }), 0, .5, 0)); g.add(rot(at(tor(.38, .05, 0xe8860c), 0, .52, 0), PI / 2, 0, 0));
+    for (let i = 0; i < 7; i++) { const p = new T.Group(); p.rotation.y = i * 2 * PI / 7; p.position.y = .5; const l = sc(at(sph(.3, i % 2 ? C.green : 0x2fae52, { roughness: .35 }), 0, .5, 0), .42, 1.5, .14); const t = new T.Group(); t.rotation.z = i % 2 ? -.75 : -.35; t.add(l); p.add(t); g.add(p); } return g;
+  },
+  duck() {
+    const g = new T.Group(); g.add(sc(at(sph(.32, C.yellow, PL), 0, .28, 0), 1.25, .88, 1)); g.add(at(sph(.22, C.yellow, PL), .26, .64, 0));
+    g.add(sc(rot(at(cone(.1, .22, C.orange, PL), .5, .6, 0), 0, 0, -PI / 2), 1, 1, .55));
+    [-1, 1].forEach(s => { g.add(at(sph(.035, C.dark), .4, .7, s * .11)); g.add(sc(at(sph(.17, 0xffbf1f, PL), -.04, .32, s * .28), 1.3, .7, .3)); });
+    g.add(rot(at(cone(.12, .24, C.yellow, PL), -.42, .42, 0), 0, 0, .9)); return g;
+  },
+  hat() { return grp(at(cyl(.52, .52, .06, C.navy, FB), 0, .03, 0), at(cyl(.3, .34, .44, C.navy, FB), 0, .27, 0), at(cyl(.345, .35, .12, C.red), 0, .13, 0)); },
+  drum() {
+    const g = new T.Group(); g.add(at(cyl(.5, .5, .5, C.red, PL), 0, .3, 0)); g.add(at(cyl(.47, .47, .06, C.cream), 0, .57, 0));
+    [.06, .54].forEach(y => g.add(rot(at(tor(.5, .045, C.yellow), 0, y, 0), PI / 2, 0, 0)));
+    for (let i = 0; i < 8; i++) { const a = i * PI / 4; g.add(stick([Math.cos(a) * .52, .08, Math.sin(a) * .52], [Math.cos(a + PI / 8) * .52, .52, Math.sin(a + PI / 8) * .52], .018, C.white)); }
+    g.add(rot(at(cyl(.03, .03, .7, C.wood), -.05, .64, .05), PI / 2, 0, .9), at(sph(.06, C.wood), .22, .64, -.17)); return g;
+  },
+  robot() {
+    const g = new T.Group(), K = 0x6fa8dc;
+    [-1, 1].forEach(s => { g.add(at(rbox(.2, .36, .22, .05, C.navy, PL), s * .16, .18, 0)); g.add(at(rbox(.15, .5, .15, .05, C.red, PL), s * .43, .72, 0)); g.add(at(sph(.075, C.yellow, { emissive: col(0xffd23f), emissiveIntensity: .8 }), s * .13, 1.26, .21)); });
+    g.add(at(rbox(.62, .62, .42, .09, K, PL), 0, .67, 0)); g.add(at(rbox(.52, .42, .4, .09, 0x9cc7ef, PL), 0, 1.22, 0));
+    g.add(at(rbox(.22, .05, .03, .01, C.dark), 0, 1.1, .21)); g.add(at(rbox(.3, .2, .03, .02, C.lime), 0, .72, .22));
+    g.add(at(cyl(.02, .02, .2, C.dark), 0, 1.52, 0), at(sph(.07, C.red, PL), 0, 1.64, 0)); return g;
+  },
+  blocks() { return grp(at(rbox(.46, .46, .46, .05, C.red, PL), -.2, .23, 0), rot(at(rbox(.46, .46, .46, .05, C.blue, PL), .32, .23, .08), 0, .35, 0), rot(at(rbox(.46, .46, .46, .05, C.yellow, PL), .04, .69, .04), 0, .6, 0)); },
+  rocket() {
+    const g = new T.Group(); g.add(at(cyl(.2, .22, .6, C.white, PL), 0, .54, 0)); g.add(at(cone(.2, .34, C.red, PL), 0, 1.01, 0)); g.add(at(cyl(.11, .15, .12, C.dark), 0, .2, 0));
+    for (let i = 0; i < 3; i++) { const p = new T.Group(); p.rotation.y = i * 2 * PI / 3 + .5; p.add(rot(at(rbox(.06, .34, .26, .02, C.red, PL), 0, .32, .26), .35, 0, 0)); g.add(p); }
+    g.add(sc(at(sph(.09, C.sky, { roughness: .2 }), 0, .62, .19), 1, 1, .4)); return g;
+  },
+
+  /* ---------- models: street ---------- */
+  house() {
+    const g = new T.Group();
+    g.add(at(rbox(4.6, 3.1, 3.6, .1, 0xfff1c9, { map: TX.plaster, roughness: .9 }), 0, 1.55, 0));
+    g.add(at(mk(triGeo(5.4, 1.9, 4.1), 0xff5a4a, { map: TX.shingle, roughness: .75 }), 0, 3.06, 0));
+    g.add(at(mk(triGeo(4.75, 1.62, .06), 0xfff1c9, { map: TX.plaster, roughness: .9 }), 0, 3.1, 2.07));
+    g.add(at(rbox(.56, 1.3, .56, .05, 0xd9654a), 1.35, 3.9, -.5), at(rbox(.7, .16, .7, .05, C.white), 1.35, 4.58, -.5));
+    g.add(at(rbox(1, 1.8, .12, .05, C.blue, WD), 0, .98, 1.82), at(sph(.08, 0xffc94a, MT), .32, .95, 1.9), at(rbox(1.5, .16, .6, .05, C.grey), 0, .08, 2.0));
+    const panes = [];
+    [-1, 1].forEach(s => {
+      g.add(at(rbox(1.12, 1.12, .12, .05, C.white), s * 1.5, 1.85, 1.8));
+      const p = at(box(.88, .88, .14, 0x9fd8ff, { emissive: col(0xffb020), emissiveIntensity: 0, roughness: .3 }), s * 1.5, 1.85, 1.81); panes.push(p); g.add(p);
+      g.add(at(box(.07, .88, .16, C.white), s * 1.5, 1.85, 1.81), at(box(.88, .07, .16, C.white), s * 1.5, 1.85, 1.81));
+      g.add(at(rbox(1.2, .22, .3, .06, C.green), s * 1.5, 1.2, 1.92));
+      [-.35, 0, .35].forEach((x, i) => g.add(at(sph(.1, [C.red, C.yellow, C.pink][i]), s * 1.5 + x, 1.38, 1.95)));
+    });
+    const attic = rot(at(cyl(.36, .36, .1, 0x9fd8ff, { emissive: col(0xffb020), emissiveIntensity: 0 }), 0, 3.75, 2.1), PI / 2, 0, 0); panes.push(attic); g.add(attic);
+    g.add(rot(at(tor(.36, .06, C.white), 0, 3.75, 2.13), 0, 0, 0));
+    const smoke = new T.Group(); smoke.position.set(1.35, 4.7, -.5); for (let i = 0; i < 4; i++) smoke.add(noShadow(sph(.22, C.white, { transparent: true, opacity: .85 }))); smoke.visible = false; g.add(smoke);
+    g.userData = { panes, smoke }; return g;
+  },
+  tree() {
+    const g = new T.Group(); g.add(at(cyl(.28, .44, 2.1, 0xa86c40, BARK), 0, 1.05, 0));
+    g.add(rot(at(cyl(.1, .16, 1, 0xa86c40, BARK), -.4, 2.1, 0), 0, 0, .7), rot(at(cyl(.09, .14, .9, 0xa86c40, BARK), .38, 2.15, .05), 0, 0, -.65));
+    const crown = new T.Group(); crown.position.y = 3.1; g.add(crown);
+    [[0, 0, 0, 1.3, 0x3dbb58], [-.9, -.3, .2, 1.02, 0x58d06c], [.92, -.25, .1, .98, 0x33ad4e], [.05, .85, 0, .85, 0x58d06c], [-.5, .5, .5, .7, 0x4cc763], [.55, .35, .6, .66, 0x3dbb58], [0, -.45, .75, .7, 0x48c25f], [-.2, .2, -.7, .9, 0x2f9f49]].forEach(([x, y, z, r, c]) => crown.add(at(sph(r, c, LEAF), x, y, z)));
+    const apples = [[-.95, -.55, 1.15], [.2, .15, 1.38], [1.05, -.45, 1.02], [-.35, 1.0, 1.06], [.85, .65, 1.2]].map(p => at(sph(.16, C.red, { roughness: .35 }), ...p)); apples.forEach(a => crown.add(a));
+    g.userData = { crown, apples }; return g;
+  },
+  car() {
+    const g = new T.Group(), body = new T.Group(); g.add(body);
+    body.add(at(rbox(2.6, .62, 1.24, .22, C.red, PL), 0, .6, 0)); body.add(at(rbox(1.45, .6, 1.1, .22, C.red, PL), -.12, 1.08, 0));
+    body.add(at(rbox(1.2, .36, 1.13, .1, 0xc6ecff, { roughness: .2 }), -.12, 1.1, 0)); body.add(at(rbox(1.48, .36, .86, .1, 0xc6ecff, { roughness: .2 }), -.12, 1.1, 0));
+    const lights = [-1, 1].map(s => { const l = at(sph(.13, 0xfff3b0, { emissive: col(0xffe36e), emissiveIntensity: .1 }), 1.27, .64, s * .4); body.add(l); return l; });
+    [-1, 1].forEach(s => body.add(at(sph(.09, 0xff2d2d), -1.28, .64, s * .42)));
+    body.add(at(rbox(.14, .14, 1.3, .05, C.grey, MT), 1.28, .4, 0), at(rbox(.14, .14, 1.3, .05, C.grey, MT), -1.28, .4, 0));
+    [-.82, .82].forEach(x => [-1, 1].forEach(s => { g.add(rot(at(cyl(.31, .31, .24, C.dark), x, .31, s * .58), PI / 2, 0, 0)); g.add(rot(at(cyl(.14, .14, .26, C.white, MT), x, .31, s * .59), PI / 2, 0, 0)); }));
+    g.userData = { lights, body }; return g;
+  },
+  bus() {
+    const g = new T.Group(), body = new T.Group(), Y = 0xffb703; g.add(body);
+    body.add(at(rbox(4.3, 1.95, 1.56, .28, Y, PL), 0, 1.3, 0)); body.add(at(box(4.32, .16, 1.58, C.white), 0, .92, 0));
+    const heads = [];
+    for (let i = 0; i < 4; i++) {
+      const x = -1.55 + i * .82; body.add(at(rbox(.62, .66, 1.6, .08, 0xc6ecff, { roughness: .2 }), x, 1.68, 0));
+      const h = grp(sph(.17, [C.skin, 0xd9a273, C.skin, 0xb9805a][i]), sc(at(sph(.18, [C.brown, C.dark, C.orange, C.dark][i]), 0, .06, -.04), 1, 1, 1)); h.position.set(x, 1.58, .82); heads.push(h); body.add(h);
+    }
+    body.add(at(rbox(.12, .8, 1.3, .05, 0xc6ecff, { roughness: .2 }), 2.12, 1.6, 0));
+    body.add(at(rbox(.6, 1.3, .06, .04, 0x8ecae6), 1.6, 1.05, .78));
+    const lights = [-1, 1].map(s => { const l = at(sph(.13, 0xfff3b0, { emissive: col(0xffe36e), emissiveIntensity: .1 }), 2.14, .7, s * .5); body.add(l); return l; });
+    [-1.3, 1.3].forEach(x => [-1, 1].forEach(s => { g.add(rot(at(cyl(.38, .38, .26, C.dark), x, .38, s * .72), PI / 2, 0, 0)); g.add(rot(at(cyl(.17, .17, .28, C.white), x, .38, s * .73), PI / 2, 0, 0)); }));
+    g.userData = { heads, lights, body }; return g;
+  },
+  bike() {
+    const g = new T.Group(), K = 0xff3d81, wheels = [];
+    [-.62, .62].forEach(x => { const w = new T.Group(); w.position.set(x, .46, 0); w.add(tor(.42, .05, C.dark)); w.add(cyl(.06, .06, .1, C.grey, MT).rotateX(PI / 2)); for (let i = 0; i < 4; i++) w.add(rot(cyl(.012, .012, .82, C.grey, null, 6), 0, 0, i * PI / 4)); wheels.push(w); g.add(w); });
+    const R = [-.62, .46, 0], F = [.62, .46, 0], Bb = [-.05, .46, 0], S = [-.22, 1.02, 0], H = [.44, 1.06, 0];
+    [[R, Bb], [R, S], [Bb, S], [Bb, H], [S, H], [H, F]].forEach(([a, b]) => g.add(stick(a, b, .04, K, PL)));
+    g.add(stick(H, [.4, 1.3, 0], .035, C.grey, MT), stick([.4, 1.3, -.28], [.4, 1.3, .28], .035, C.grey, MT), at(sph(.06, C.dark), .4, 1.3, .28), at(sph(.06, C.dark), .4, 1.3, -.28));
+    g.add(sc(at(sph(.15, C.dark), -.24, 1.1, 0), 1.5, .5, .9), stick(S, [-.24, 1.08, 0], .035, C.grey, MT), at(sph(.07, C.yellow, { roughness: .3 }), .4, 1.38, .14));
+    g.add(stick(Bb, [.08, .3, .12], .025, C.grey, MT), at(rbox(.16, .04, .1, .01, C.dark), .1, .28, .14));
+    g.userData = { wheels }; return g;
+  },
+  dog() {
+    const g = new T.Group(), K = 0xe0a060, D = 0x8a5a2b;
+    g.add(sc(at(sph(.37, K, FUR), 0, .6, 0), 1.5, .88, .9)); g.add(sc(at(sph(.2, D, FUR), -.2, .78, .12), 1.2, .6, 1));
+    [[-.36, -.18], [-.36, .18], [.38, -.18], [.38, .18]].forEach(([x, z]) => { g.add(at(cyl(.085, .085, .42, K, FUR), x, .21, z)); g.add(sc(at(sph(.1, C.white), x + .03, .06, z), 1.2, .6, 1)); });
+    const head = new T.Group(); head.position.set(.62, 1.02, 0); g.add(head);
+    head.add(sph(.31, K, FUR)); head.add(sc(at(sph(.17, 0xf5dab0), .27, -.08, 0), 1.3, .85, .95)); head.add(at(sph(.065, C.dark, { roughness: .2 }), .49, -.03, 0));
+    [-1, 1].forEach(s => { head.add(rot(sc(at(sph(.15, D, FUR), -.06, .04, s * .29), .55, 1.4, .8), s * .3, 0, 0)); head.add(at(sph(.045, C.dark, { roughness: .2 }), .22, .1, s * .14)); });
+    head.add(sc(at(sph(.06, C.pink), .36, -.2, 0), 1, .5, .8));
+    g.add(rot(at(tor(.24, .05, C.red), .42, .85, 0), 0, PI / 2, .5));
+    const tail = new T.Group(); tail.position.set(-.52, .78, 0); tail.add(rot(at(cone(.07, .44, K, FUR), -.1, .18, 0), 0, 0, .5)); g.add(tail);
+    g.userData = { tail, head }; return g;
+  },
+  bird() {
+    const g = new T.Group(), K = 0xff4f5e;
+    g.add(sc(at(sph(.26, K, FUR), 0, .34, 0), 1.2, 1, 1)); g.add(sc(at(sph(.18, C.cream), .08, .28, 0), 1, .9, .9)); g.add(at(sph(.19, K, FUR), .2, .62, 0));
+    g.add(rot(at(cone(.07, .18, C.yellow), .42, .6, 0), 0, 0, -PI / 2));
+    [-1, 1].forEach(s => { g.add(at(sph(.035, C.dark), .3, .68, s * .12)); g.add(at(cyl(.015, .015, .14, C.orange), .02, .07, s * .08)); });
+    const wings = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .42, s * .22); p.add(sc(at(sph(.18, 0xd93645), -.04, -.08, s * .02), 1.2, .75, .25)); g.add(p); return p; });
+    g.add(rot(at(rbox(.3, .05, .16, .02, 0xd93645), -.36, .3, 0), 0, 0, -.5));
+    g.userData = { wings }; return g;
+  },
+  flower() {
+    const g = new T.Group(); g.add(at(cyl(.055, .055, 1, C.green), 0, .5, 0));
+    [-1, 1].forEach(s => g.add(rot(sc(at(sph(.2, C.green), s * .2, .4, 0), 1.1, .35, .5), 0, 0, s * .5)));
+    const head = new T.Group(); head.position.set(0, 1.1, .05); head.rotation.x = -.25;
+    for (let i = 0; i < 8; i++) { const a = i * PI / 4; head.add(rot(sc(at(sph(.2, i % 2 ? C.pink : 0xff8fc0), Math.cos(a) * .32, Math.sin(a) * .32, 0), .75, 1.35, .3), 0, 0, a - PI / 2)); }
+    head.add(sc(sph(.2, C.yellow), 1, 1, .6)); g.add(head);
+    const fly = new T.Group(); const wl = sc(at(sph(.13, C.blue), 0, 0, 0), 1, .08, .8), wr = wl.clone();
+    const pl = new T.Group(), pr = new T.Group(); wl.position.x = -.12; wr.position.x = .12; pl.add(wl); pr.add(wr); fly.add(pl, pr, sc(sph(.04, C.dark), .6, .6, 2.6)); noShadow(fly); fly.visible = false; g.add(fly);
+    g.userData = { head, fly, pl, pr }; return g;
+  },
+  bench() {
+    const g = new T.Group(); g.add(at(rbox(1.9, .13, .62, .04, C.wood, WD), 0, .58, 0), at(rbox(1.9, .5, .11, .04, C.wood, WD), 0, 1.06, -.28));
+    [-.75, .75].forEach(x => { g.add(at(rbox(.11, .58, .56, .03, C.dark, IRON), x, .29, 0)); g.add(at(rbox(.1, .7, .1, .03, C.dark, IRON), x, .9, -.3)); }); return g;
+  },
+  mailbox() {
+    const g = new T.Group(); g.add(at(cyl(.07, .07, 1.05, C.wood, WD), 0, .52, 0)); g.add(at(rbox(.52, .46, .8, .2, C.blue, PL), 0, 1.24, 0));
+    g.add(at(rbox(.36, .3, .04, .1, C.sky), 0, 1.24, .4), at(box(.04, .34, .05, C.red), .28, 1.42, .1), at(box(.04, .14, .22, C.red), .28, 1.54, .18)); return g;
+  },
+  fence() {
+    const g = new T.Group();
+    for (let i = 0; i < 7; i++) { const x = -1.8 + i * .6; g.add(at(rbox(.26, 1, .1, .04, C.white, WD), x, .5, 0)); g.add(at(mk(triGeo(.26, .18, .1), C.white, WD), x, 1.0, 0)); }
+    [.36, .76].forEach(y => g.add(at(box(3.9, .1, .05, 0xf1ece0), 0, y, -.06))); return g;
+  },
+  cloud() { const W = { roughness: 1, emissive: col(0xffffff), emissiveIntensity: .3 }, g = grp(...[[0, 0, 0, .62], [-.66, -.12, 0, .48], [.7, -.1, 0, .5], [.2, .34, 0, .44], [-.3, .22, .1, .4], [1.15, -.2, 0, .32], [-1.1, -.2, 0, .3]].map(([x, y, z, r]) => at(sph(r, C.white, W), x, y, z))); g.scale.set(1.2, .82, .6); return noShadow(g); },
+  sun() {
+    const g = new T.Group(); g.add(sph(.85, 0xffd23f, { emissive: col(0xffc61a), emissiveIntensity: .75 }));
+    const rays = new T.Group(); for (let i = 0; i < 10; i++) { const a = i * PI / 5; rays.add(rot(at(cone(.17, .5, 0xffb703, { emissive: col(0xffa800), emissiveIntensity: .7 }), Math.cos(a) * 1.25, Math.sin(a) * 1.25, 0), 0, 0, a - PI / 2)); }
+    g.add(rays); g.userData = { rays }; return noShadow(g);
+  },
+  road() {
+    const g = new T.Group(); const r = at(box(90, .06, 3.3, 0xffffff, { map: TX.asphalt, roughness: .9 }), 0, .03, 0); r.castShadow = false; g.add(r);
+    for (let i = 0; i < 6; i++) { const z = at(box(1.7, .02, .3, C.white), -8.2, .07, -1.3 + i * .52); z.castShadow = false; g.add(z); }
+    for (let i = -12; i <= 12; i++) { const d = at(box(1.3, .02, .16, C.white), i * 2.7, .07, 0); d.castShadow = false; g.add(d); } return g;
+  },
+  token(kind) {
+    const g = new T.Group(), bg = { sunny: 0x4db8ff, rainy: 0x5b7fbf, snowy: 0x57a8e6, windy: 0x2fc4ab }[kind];
+    g.add(rot(cyl(1, 1, .14, bg), PI / 2, 0, 0)); g.add(at(tor(1, .09, C.white), 0, 0, .04));
+    const z = .16;
+    if (kind === 'sunny') { g.add(sc(at(sph(.4, 0xffd23f, { emissive: col(0xffc61a), emissiveIntensity: .6 }), 0, 0, z), 1, 1, .4)); for (let i = 0; i < 8; i++) { const a = i * PI / 4; g.add(rot(at(rbox(.1, .24, .08, .03, 0xffc61a, { emissive: col(0xffb000), emissiveIntensity: .5 }), Math.cos(a) * .64, Math.sin(a) * .64, z), 0, 0, a - PI / 2)); } }
+    const cloudAt = (y, c) => { const k = grp(sph(.3, c), at(sph(.24, c), -.3, -.06, 0), at(sph(.25, c), .32, -.05, 0), at(sph(.2, c), .08, .18, 0)); k.scale.set(1.15, .9, .45); k.position.set(0, y, z + .02); g.add(k); };
+    if (kind === 'rainy') { cloudAt(.28, 0xdfe7f2); [[-.35, -.22], [0, -.36], [.35, -.22], [-.18, -.58], [.18, -.58]].forEach(([x, y]) => g.add(rot(sc(at(sph(.09, 0x8fd8ff, { emissive: col(0x4db8ff), emissiveIntensity: .35 }), x, y, z), .8, 1.5, .6), 0, 0, .25))); }
+    if (kind === 'snowy') { cloudAt(.3, C.white); [[-.36, -.24], [.36, -.24], [0, -.6]].forEach(([x, y]) => g.add(at(sph(.07, C.white), x, y, z))); const f = new T.Group(); f.position.set(0, -.36, z + .02); for (let i = 0; i < 3; i++) f.add(rot(rbox(.07, .52, .06, .02, C.white, { emissive: col(0xffffff), emissiveIntensity: .35 }), 0, 0, i * PI / 3)); g.add(f); }
+    if (kind === 'windy') {
+      [[.34, 0], [0, -.12], [-.34, .08]].forEach(([y, dx], i) => { const pts = []; for (let k = 0; k <= 16; k++) { const u = k / 16, x = -.6 + u * (.95 + i * .06) + dx; if (u < .7) pts.push([x, y, z]); else { const a = (u - .7) / .3 * PI * 1.5; pts.push([-.6 + .7 * (.95 + i * .06) + dx + Math.sin(a) * .14, y + .14 - Math.cos(a) * .14, z]); } } g.add(tube(pts, .055, C.white, { emissive: col(0xffffff), emissiveIntensity: .3 })); });
+      [[.5, -.42, .5], [-.45, -.5, -.6]].forEach(([x, y, r]) => g.add(rot(sc(at(sph(.14, C.orange), x, y, z), 1.4, .7, .3), 0, 0, r)));
+    }
+    return noShadow(g);
+  },
+
+  /* ---------- models: park ---------- */
+  slide() {
+    const g = new T.Group();
+    [[-.95, -.45], [-.95, .45], [-.05, -.45], [-.05, .45]].forEach(([x, z]) => g.add(at(cyl(.07, .07, 2.9, C.blue, PL), x, 1.45, z)));
+    g.add(at(rbox(1.1, .12, 1.1, .04, C.red, PL), -.5, 2.0, 0)); g.add(at(rot(mk(new T.ConeGeometry(.98, .62, 4), C.green, PL), 0, PI / 4, 0), -.5, 3.2, 0));
+    [-1, 1].forEach(k => g.add(stick([-1.7, 0, k * .38], [-1.0, 2.0, k * .38], .05, C.orange, PL)));
+    for (let i = 1; i < 6; i++) { const u = i / 6; g.add(stick([-1.7 + .7 * u, 2 * u, -.38], [-1.7 + .7 * u, 2 * u, .38], .04, C.orange, PL)); }
+    const ch = new T.Group(); ch.position.set(1.4, 1.1, 0); ch.rotation.z = -.56;
+    ch.add(rbox(3.4, .1, .9, .04, C.yellow, PL)); [-1, 1].forEach(k => ch.add(at(rbox(3.4, .3, .08, .03, C.orange, PL), 0, .15, k * .45))); g.add(ch);
+    g.add(at(rbox(.8, .1, .9, .04, C.yellow, PL), 3.15, .2, 0));
+    const rider = at(sph(.25, C.pink, PL), -.4, 2.32, 0); rider.visible = false; g.add(rider);
+    g.userData = { rider }; return g;
+  },
+  swing() {
+    const g = new T.Group(), R = C.red;
+    [-1, 1].forEach(k => g.add(stick([k * 1.6, 3, 0], [k * 1.6, 0, -1.0], .07, R, PL), stick([k * 1.6, 3, 0], [k * 1.6, 0, 1.0], .07, R, PL)));
+    g.add(stick([-1.78, 3, 0], [1.78, 3, 0], .08, R, PL));
+    const seats = [-.7, .7].map((x, i) => { const p = new T.Group(); p.position.set(x, 3, 0); p.add(stick([-.3, 0, 0], [-.3, -2.1, 0], .022, C.grey, MT), stick([.3, 0, 0], [.3, -2.1, 0], .022, C.grey, MT), at(rbox(.8, .09, .36, .03, i ? C.yellow : C.blue, PL), 0, -2.12, 0)); g.add(p); return p; });
+    g.userData = { seats }; return g;
+  },
+  fountain() {
+    const g = new T.Group(), ST = { map: TX.plaster, roughness: .85 }, K = 0xd9d4c8, WA = { roughness: .06, transparent: true, opacity: .9 };
+    g.add(at(cyl(1.35, 1.45, .5, K, ST, 36), 0, .25, 0)); g.add(rot(at(tor(1.33, .09, 0xeeeae0, PI * 2, ST), 0, .5, 0), PI / 2, 0, 0));
+    g.add(at(cyl(1.22, 1.22, .04, 0x4fb4f0, WA, 36), 0, .46, 0));
+    g.add(at(cyl(.16, .22, 1.2, K, ST), 0, 1.0, 0)); g.add(at(cyl(.64, .2, .22, K, ST), 0, 1.55, 0)); g.add(at(cyl(.58, .58, .03, 0x4fb4f0, WA), 0, 1.66, 0));
+    g.add(at(cyl(.08, .1, .4, K, ST), 0, 1.82, 0), at(sph(.12, K, ST), 0, 2.07, 0));
+    const drops = new T.Group(); for (let i = 0; i < 28; i++) drops.add(noShadow(sph(.07, 0xa8e0ff, { roughness: .1, transparent: true, opacity: .85 }))); drops.visible = false; g.add(drops);
+    g.userData = { drops }; return g;
+  },
+  pond() {
+    const g = new T.Group();
+    const shore = sc(at(cyl(1, 1, .05, 0xdccca6, { map: TX.plaster, roughness: 1 }, 44), 0, .025, 0), 3.25, 1, 2.0); shore.castShadow = false; g.add(shore);
+    const water = sc(at(cyl(1, 1, .05, 0x3aa6ee, { roughness: .04, metalness: .15 }, 44), 0, .05, 0), 3.0, 1, 1.75); water.castShadow = false; g.add(water);
+    for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2 + .2; g.add(sc(at(sph(.2 + (i % 3) * .05, i % 2 ? 0xbdb8ae : 0x9d988e, { roughness: .9 }), Math.cos(a) * 3.1, .08, Math.sin(a) * 1.86), 1, .6, 1)); }
+    [[-1.9, .5], [.3, -.9], [1.5, .95]].forEach(([x, z], i) => { const pad = at(cyl(.36, .36, .03, 0x3dbb58, { roughness: .35 }, 20), x, .09, z); pad.castShadow = false; g.add(pad); if (i === 1) g.add(sc(at(sph(.12, C.pink, { roughness: .4 }), x, .17, z), 1, .7, 1), at(sph(.05, C.yellow), x, .22, z)); });
+    [[2.5, -.9], [2.72, -.6], [2.3, -1.12], [-2.6, -.8], [-2.4, -1.0]].forEach(([x, z], i) => { g.add(at(cyl(.025, .025, 1.1 + i * .12, 0x4fae4a), x, .55, z)); g.add(at(cyl(.06, .06, .28, 0x7a4a2a, { roughness: .9 }), x, 1.08 + i * .07, z)); });
+    return g;
+  },
+  squirrel() {
+    const g = new T.Group(), K = 0xc9743a, L2 = 0xf6dcb8;
+    g.add(sc(at(sph(.27, K, FUR), 0, .34, 0), 1, 1.25, .95)); g.add(sc(at(sph(.18, L2, FUR), .1, .32, 0), .7, 1.1, .8));
+    const head = new T.Group(); head.position.set(.1, .8, 0); g.add(head);
+    head.add(sph(.21, K, FUR)); head.add(sc(at(sph(.11, L2, FUR), .14, -.05, 0), 1, .8, 1.1)); head.add(at(sph(.035, C.dark), .24, -.02, 0));
+    [-1, 1].forEach(k => { head.add(at(cone(.07, .17, K, FUR), -.04, .21, k * .12)); head.add(at(sph(.036, C.dark, { roughness: .1 }), .15, .06, k * .12)); g.add(sc(at(sph(.09, K, FUR), .2, .42, k * .14), 1.6, .7, .7)); g.add(sc(at(sph(.1, K, FUR), .12, .08, k * .16), 1.6, .6, .8)); });
+    g.add(at(sph(.09, 0x9a6a36, { roughness: .4 }), .35, .44, 0), sc(at(sph(.08, 0x5e3b1a, { roughness: .9 }), .35, .5, 0), 1, .6, 1));
+    const tail = new T.Group(); tail.position.set(-.2, .15, 0); tail.add(tube([[0, 0, 0], [-.32, .25, 0], [-.36, .7, 0], [-.14, .98, 0]], .14, K, FUR), at(sph(.18, K, FUR), -.14, .98, 0)); g.add(tail);
+    g.userData = { tail }; return g;
+  },
+  butterfly() {
+    const g = new T.Group(), body = new T.Group(); g.add(body);
+    body.add(sc(sph(.07, C.dark), .7, .7, 3), at(sph(.06, C.dark), 0, 0, .22));
+    const wings = [-1, 1].map(k => { const p = new T.Group(); p.add(sc(at(sph(.3, C.purple, { roughness: .4 }), k * .28, 0, .08), 1, .06, .85), sc(at(sph(.22, C.orange, { roughness: .4 }), k * .22, 0, -.2), 1, .06, .8), sc(at(sph(.09, C.yellow), k * .32, .02, .1), 1, .1, 1)); body.add(p); return p; });
+    body.rotation.x = .9; g.userData = { wings }; return noShadow(g);
+  },
+  frog() {
+    const g = new T.Group(), K = 0x56c146, GL = { roughness: .25 };
+    g.add(sc(at(sph(.3, K, GL), 0, .24, 0), 1.15, .8, 1.1)); g.add(sc(at(sph(.22, 0xd8f0a0, GL), 0, .18, .1), 1.1, .7, 1));
+    [-1, 1].forEach(k => { g.add(at(sph(.11, K, GL), k * .16, .5, .12)); g.add(at(sph(.075, C.white, { roughness: .1 }), k * .16, .53, .18)); g.add(at(sph(.04, C.dark, { roughness: .1 }), k * .16, .54, .245)); g.add(sc(at(sph(.16, 0x3fa53a, GL), k * .3, .12, -.08), .8, .7, 1.5)); g.add(sc(at(sph(.08, 0x3fa53a, GL), k * .24, .05, .26), 1.2, .5, 1.2)); });
+    g.add(rot(at(tor(.13, .016, 0x2a5a22, PI), 0, .32, .3), .2, 0, PI)); return g;
+  },
+  kite() {
+    const g = new T.Group(), q = new T.Shape(); q.moveTo(0, .75); q.lineTo(.5, .15); q.lineTo(0, -.75); q.lineTo(-.5, .15); q.lineTo(0, .75);
+    const body = new T.Group(), D2 = { roughness: .6, side: T.DoubleSide };
+    body.add(mk(new T.ExtrudeGeometry(q, { depth: .03, bevelEnabled: false }), C.red, D2));
+    const tri = (a, b, c, cl) => { const k = new T.Shape(); k.moveTo(...a); k.lineTo(...b); k.lineTo(...c); k.lineTo(...a); return at(mk(new T.ShapeGeometry(k), cl, D2), 0, 0, .036); };
+    body.add(tri([0, .75], [.5, .15], [0, .15], C.yellow), tri([0, -.75], [-.5, .15], [0, .15], C.blue));
+    body.add(at(box(.04, 1.5, .02, C.wood), 0, 0, .05), at(box(1.0, .04, .02, C.wood), 0, .15, .05));
+    const tail = new T.Group(); tail.position.set(0, -.75, 0); tail.add(stick([0, 0, 0], [0, -1.45, 0], .012, C.white));
+    for (let i = 0; i < 4; i++) tail.add(rot(at(mk(triGeo(.26, .18, .02), [C.yellow, C.blue, C.green, C.pink][i], D2), 0, -.3 - i * .32, 0), 0, 0, i % 2 ? .5 : -.5));
+    body.add(tail); body.rotation.z = -.35; g.add(body); g.userData = { body, tail }; return noShadow(g);
+  },
+  balloon() {
+    const g = new T.Group(), b = new T.Group(); g.add(stick([0, 0, 0], [0, 1.5, 0], .012, C.white)); b.position.y = 1.5;
+    b.add(sc(at(sph(.4, C.red, PL), 0, .44, 0), 1, 1.18, 1), at(cone(.07, .12, C.red, PL), 0, 0, 0), at(sph(.07, C.white, { emissive: col(0xffffff), emissiveIntensity: .4 }), .16, .62, .3)); g.add(b); g.userData = { b }; return g;
+  },
+  boat() {
+    const g = new T.Group(), SL = { side: T.DoubleSide, roughness: .8 };
+    g.add(sc(at(sph(.5, C.red, PL), 0, .1, 0), 1.25, .42, .55)); g.add(at(rbox(1.0, .06, .44, .02, 0xf2c078, WD), 0, .25, 0));
+    g.add(stick([0, .2, 0], [0, 1.35, 0], .03, C.brown, WD)); g.add(at(mk(triGeo(.66, .95, .02), C.white, SL), .36, .36, 0), at(mk(triGeo(.4, .62, .02), C.yellow, SL), -.25, .4, 0));
+    g.add(at(mk(triGeo(.2, .14, .02), C.blue, SL), .1, 1.3, 0)); return g;
+  },
+  cart() {
+    const g = new T.Group(), P = 0xff8fb8, wf = { map: TX.wicker, roughness: .8 };
+    g.add(at(rbox(1.7, .9, 1.0, .12, P, PL), 0, 1.0, 0)); g.add(at(rbox(1.76, .12, 1.06, .05, C.white, PL), 0, 1.48, 0)); g.add(at(rbox(1.74, .1, 1.04, .04, C.white, PL), 0, .6, 0));
+    [-1, 1].forEach(k => {
+      g.add(rot(at(cyl(.42, .42, .1, C.dark, { roughness: .8 }), -.35, .42, k * .57), PI / 2, 0, 0)); g.add(rot(at(cyl(.3, .3, .12, C.white, MT), -.35, .42, k * .58), PI / 2, 0, 0)); g.add(rot(at(cyl(.08, .08, .14, C.red, PL), -.35, .42, k * .59), PI / 2, 0, 0));
+      g.add(stick([-.75, 1.5, k * .45], [-.75, 2.7, k * .45], .03, C.grey, MT), stick([.75, 1.5, k * .45], [.75, 2.7, k * .45], .03, C.grey, MT));
+      g.add(stick([.85, 1.2, k * .3], [1.3, 1.36, k * .3], .03, C.grey, MT));
+    });
+    g.add(at(cyl(.06, .06, .58, C.grey, MT), .62, .29, 0), stick([1.3, 1.36, -.36], [1.3, 1.36, .36], .04, C.red, PL));
+    for (let i = 0; i < 6; i++) g.add(at(rbox(.31, .1, 1.34, .04, i % 2 ? C.white : C.red, FB), -.775 + i * .31, 2.74, 0));
+    const scoop = (parent, k) => parent.add(rot(at(cone(.26 * k, .7 * k, 0xe2a95e, wf), 0, .35 * k, 0), PI, 0, 0), at(sph(.3 * k, 0xff9ec4, { roughness: .55 }), 0, .84 * k, 0), at(sph(.25 * k, 0xfff3c9, { roughness: .55 }), 0, 1.18 * k, 0), at(sph(.07 * k, C.red, PL), 0, 1.44 * k, 0));
+    const ice = new T.Group(); ice.position.set(0, 2.8, 0); scoop(ice, 1); g.add(ice);
+    const badge = new T.Group(); badge.position.set(0, .68, .52); scoop(badge, .42); g.add(badge);
+    g.userData = { ice }; return g;
+  },
+  sandbox() {
+    const g = new T.Group(); g.add(at(box(2.2, .16, 2.2, 0xf3dba4, { map: TX.plaster, roughness: 1 }), 0, .1, 0));
+    [-1.15, 1.15].forEach(v => g.add(at(rbox(2.5, .3, .2, .05, C.wood, WD), 0, .15, v), at(rbox(.2, .3, 2.2, .05, C.wood, WD), v, .15, 0)));
+    g.add(sc(at(sph(.42, 0xf3dba4, { roughness: 1 }), .45, .16, -.35), 1, .6, 1)); return g;
+  },
+  /* ---------- models: kitchen ---------- */
+  fridge() {
+    const g = new T.Group(), K = 0xe6f1f6, D = 0xd7e8f0;
+    g.add(at(rbox(1.8, 3.7, 1.2, .12, K, PL), 0, 1.85, -.1));
+    const inner = at(box(1.5, 2.3, .04, 0xcdeeff, { emissive: col(0xbfe9ff), emissiveIntensity: .15 }), 0, 1.32, .52); g.add(inner);
+    [.72, 1.47, 2.17].forEach((y, r) => { g.add(at(box(1.5, .05, .14, C.white), 0, y - .11, .575)); [-.5, -.17, .17, .5].forEach((x, i) => g.add(at((i + r) % 2 ? rbox(.2, .26, .1, .03, [C.orange, C.green, C.red, C.purple][i]) : sph(.075, [C.red, C.yellow, C.green, C.orange][(i + r) % 4]), x, y + ((i + r) % 2 ? .04 : -.01), .575))); });
+    g.add(at(rbox(1.72, 1.05, .14, .07, D, PL), 0, 3.12, .72), at(rbox(.08, .5, .08, .03, C.grey, MT), .68, 3.12, .82));
+    const door = new T.Group(); door.position.set(-.86, 0, .72); door.add(at(rbox(1.72, 2.5, .14, .07, D, PL), .86, 1.3, 0), at(rbox(.08, 1.1, .08, .03, C.grey, MT), 1.54, 1.5, .1));
+    door.add(at(mk(starGeo(.14, .02), C.yellow), .5, 2.0, .08), at(rbox(.3, .22, .02, .02, C.pink), .95, 1.7, .08), at(sph(.07, C.red, PL), .7, 1.25, .08));
+    g.add(door); g.userData = { door, inner }; return g;
+  },
+  ktable() {
+    const g = new T.Group(); g.add(at(rbox(4.4, .14, 2.2, .06, C.cream, WD), 0, 1.23, 0));
+    [[-1.95, -.88], [1.95, -.88], [-1.95, .88], [1.95, .88]].forEach(([x, z]) => g.add(at(cyl(.085, .065, 1.16, 0xff8f6b), x, .58, z)));
+    const cloth = at(box(4.0, .02, 1.8, 0xffffff, { map: TX.gingham, roughness: .95 }), 0, 1.31, 0); cloth.scale.set(.001, 1, .001); cloth.castShadow = false; g.add(cloth);
+    g.userData = { cloth }; return g;
+  },
+  cake() {
+    const g = new T.Group(), SP = { roughness: .9 };
+    g.add(at(cyl(.56, .5, .05, C.white, PL, 32), 0, .19, 0), at(cyl(.1, .2, .16, C.white, PL), 0, .08, 0));
+    g.add(at(cyl(.45, .45, .16, 0xf2c078, SP, 32), 0, .3, 0), at(cyl(.46, .46, .05, 0xfff4e0, null, 32), 0, .4, 0), at(cyl(.45, .45, .16, 0xf2c078, SP, 32), 0, .5, 0), at(cyl(.47, .47, .09, 0xff8fb8, null, 32), 0, .62, 0));
+    for (let i = 0; i < 12; i++) { const a = i * PI / 6; g.add(sc(at(sph(.065, 0xff8fb8), Math.cos(a) * .46, .55 - (i % 2) * .04, Math.sin(a) * .46), 1, 1.7, 1)); }
+    for (let i = 0; i < 6; i++) { const a = i * PI / 3; g.add(at(sph(.075, C.red, PL), Math.cos(a) * .32, .72, Math.sin(a) * .32), at(sph(.06, C.white), Math.cos(a + .52) * .32, .7, Math.sin(a + .52) * .32)); }
+    const flames = [C.blue, C.yellow, C.green].map((c, i) => { const a = i * PI * 2 / 3; g.add(at(cyl(.028, .028, .24, c), Math.cos(a) * .11, .78, Math.sin(a) * .11)); const f = sc(at(sph(.045, 0xffe36e, { emissive: col(0xffc61a), emissiveIntensity: .1 }), Math.cos(a) * .11, .95, Math.sin(a) * .11), 1, 1.7, 1); f.visible = false; g.add(f); return f; });
+    g.userData = { flames }; return g;
+  },
+  milk() {
+    const g = new T.Group(); g.add(at(rbox(.44, .72, .44, .03, C.white, PL), 0, .36, 0), at(mk(triGeo(.44, .2, .44), 0x3f9ae6, PL), 0, .715, 0), at(box(.45, .18, .45, 0x3f9ae6, PL), 0, .14, 0), at(box(.46, .05, .06, C.white), 0, .92, 0));
+    [[-.08, .5, .1], [.1, .38, .07], [.02, .6, .05]].forEach(([x, y, r]) => g.add(sc(at(sph(r, C.dark), x, y, .222), 1, 1, .12))); return g;
+  },
+  apple() { return grp(sc(at(sph(.3, C.red, PL), 0, .28, 0), 1, .92, 1), rot(at(cyl(.02, .025, .16, C.brown), .02, .6, 0), 0, 0, -.25), rot(sc(at(sph(.1, C.green, { roughness: .4 }), .12, .62, 0), 1.3, .3, .7), 0, 0, .4)); },
+  banana() {
+    const g = new T.Group(), one = (r, dz) => { const pts = []; for (let i = 0; i <= 8; i++) { const a = (205 + i * 16.25) * PI / 180; pts.push([Math.cos(a) * r, .1, Math.sin(a) * r + .42 + dz]); } g.add(tube(pts, .09, C.yellow, { roughness: .5 })); [pts[0], pts[8]].forEach(q => g.add(at(sph(.07, 0x6b4a1e), ...q))); };
+    one(.5, 0); one(.62, .06); return g;
+  },
+  bread() {
+    const g = new T.Group(); g.add(at(rbox(1.3, .07, .8, .03, C.wood, WD), 0, .035, 0)); g.add(sc(at(sph(.5, 0xd9984e, { roughness: .9 }), 0, .3, 0), 1.12, .5, .6));
+    [-.26, 0, .26].forEach(x => g.add(rot(at(rbox(.07, .04, .4, .015, 0xf7dcae), x, .535 - Math.abs(x) * .12, 0), 0, .5, 0))); return g;
+  },
+  egg() { return grp(at(cyl(.14, .16, .05, C.blue, PL), 0, .025, 0), at(cyl(.17, .1, .2, C.blue, PL), 0, .14, 0), sc(at(sph(.17, 0xfff1dc, { roughness: .35 }), 0, .36, 0), 1, 1.3, 1)); },
+  cheese() {
+    const g = new T.Group(), w = rot(mk(triGeo(.85, .95, .42), 0xffc93c, { roughness: .45 }), -PI / 2, 0, 0); w.position.set(0, .42, .45); g.add(w);
+    [[-.15, .43, -.15, .08], [.12, .43, .1, .06], [0, .43, -.5, .05], [.05, .2, .46, .07], [-.2, .28, .46, .05]].forEach(([x, y, z, r]) => g.add(sc(at(sph(r, 0xe39a12, { roughness: .6 }), x, y, z), 1, y > .4 ? .25 : 1, y > .4 ? 1 : .25))); return g;
+  },
+  carrot() {
+    const g = new T.Group(); g.add(rot(at(cone(.14, .85, C.orange, { roughness: .6 }), 0, .14, 0), 0, 0, PI / 2));
+    [-.1, .12].forEach(x => g.add(rot(at(tor(.1 + x * .2, .012, 0xe07a10), x, .14, 0), 0, PI / 2, 0)));
+    [-.3, 0, .3].forEach(a => g.add(rot(sc(at(sph(.14, C.green, { roughness: .5 }), .58, .16, a * .3), 1.9, .35, .5), 0, a, .15))); return g;
+  },
+  plate() { return grp(at(cyl(.46, .34, .05, C.white, PL, 36), 0, .025, 0), rot(at(tor(.455, .02, 0x3f9ae6, PI * 2, PL), 0, .05, 0), PI / 2, 0, 0), rot(at(tor(.3, .012, 0x9fd8ff), 0, .054, 0), PI / 2, 0, 0)); },
+  spoon() { return grp(sc(at(sph(.16, 0xd5dbe3, MT), 0, .05, .44), 1, .3, 1.4), at(rbox(.07, .035, .75, .015, 0xd5dbe3, MT), 0, .05, -.1), at(sph(.05, 0xd5dbe3, MT), 0, .05, -.48)); },
+  fork() {
+    const g = grp(at(rbox(.07, .035, .7, .015, 0xd5dbe3, MT), 0, .05, -.15), at(rbox(.2, .035, .14, .015, 0xd5dbe3, MT), 0, .05, .26), at(sph(.05, 0xd5dbe3, MT), 0, .05, -.5));
+    [-.075, -.025, .025, .075].forEach(x => g.add(at(rbox(.03, .03, .3, .012, 0xd5dbe3, MT), x, .05, .46))); return g;
+  },
+  pot() { return grp(at(cyl(.36, .34, .36, C.red, PL), 0, .18, 0), at(cyl(.38, .38, .05, C.red, PL), 0, .385, 0), at(sph(.07, C.dark), 0, .46, 0), at(rbox(.16, .05, .1, .02, C.dark), -.42, .28, 0), at(rbox(.16, .05, .1, .02, C.dark), .42, .28, 0)); },
+  kettle() { return grp(sc(at(sph(.34, C.yellow, PL), 0, .3, 0), 1, .9, 1), at(cyl(.2, .2, .05, C.yellow, PL), 0, .6, 0), at(sph(.06, C.dark), 0, .66, 0), stick([.24, .3, 0], [.56, .54, 0], .05, C.yellow, PL), at(tor(.24, .03, C.dark, PI), 0, .55, 0)); },
+  bowl() { return grp(at(cyl(.42, .24, .26, C.pink, PL), 0, .13, 0), at(cyl(.38, .38, .02, 0xffd9e6), 0, .255, 0), rot(at(tor(.42, .02, C.white, PI * 2, PL), 0, .26, 0), PI / 2, 0, 0)); },
+  stool() { const g = grp(at(cyl(.44, .44, .1, C.wood, WD), 0, .8, 0)); for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3 + .5; g.add(stick([Math.cos(a) * .28, .76, Math.sin(a) * .28], [Math.cos(a) * .42, 0, Math.sin(a) * .42], .05, C.brown, WD)); } return g; },
+  oven() {
+    const g = new T.Group(); g.add(at(rbox(1.5, 1.36, .1, .05, 0xf4f4f0, PL), 0, .76, .64), at(rbox(1.1, .66, .04, .04, 0x23303f, { roughness: .08 }), 0, .62, .7), at(rbox(1.1, .06, .06, .02, C.grey, MT), 0, 1.06, .76));
+    [-.5, -.17, .17, .5].forEach(x => g.add(rot(at(cyl(.06, .06, .05, C.dark), x, 1.28, .7), PI / 2, 0, 0)));
+    g.add(at(rbox(1.44, .04, 1.05, .02, 0x2a2f3a, { roughness: .15 }), 0, 1.585, .02)); [[-.35, .2], [.35, -.2]].forEach(([x, z]) => g.add(rot(at(tor(.24, .015, 0x8b97a6), x, 1.61, z), PI / 2, 0, 0))); return g;
+  },
+  sink() {
+    const g = new T.Group(); g.add(at(rbox(1.4, .05, .86, .02, 0xd5dbe3, MT), 0, 1.575, .05), at(rbox(1.08, .03, .58, .04, 0x9aa6b4, MT), 0, 1.595, .1));
+    g.add(tube([[0, 1.58, -.38], [0, 2.12, -.38], [0, 2.28, -.2], [0, 2.14, .0]], .045, 0xd5dbe3, MT), at(cyl(.08, .09, .08, 0xd5dbe3, MT), 0, 1.62, -.38), at(sph(.06, C.red, PL), -.22, 1.66, -.38), at(sph(.06, C.blue, PL), .22, 1.66, -.38)); return g;
+  },
+  homesign() {
+    return grp(at(cyl(.07, .09, 1.5, C.wood, WD), 0, .75, 0), at(rbox(.95, .62, .14, .04, 0xfff1c9, { map: TX.plaster, roughness: .9 }), 0, 1.78, 0), at(mk(triGeo(1.2, .5, .2), 0xff5a4a, { map: TX.shingle, roughness: .75 }), 0, 2.07, 0), at(rbox(.22, .34, .04, .02, C.blue), 0, 1.64, .08), at(rbox(.2, .2, .04, .02, 0xbfe6ff), -.28, 1.86, .08), at(rbox(.2, .2, .04, .02, 0xbfe6ff), .28, 1.86, .08));
+  },
+  bucket() {
+    const g = new T.Group(); g.add(at(cyl(.25, .18, .38, C.red, PL), 0, .19, 0)); g.add(at(tor(.24, .02, C.yellow, PI, PL), 0, .38, 0));
+    g.add(rot(at(rbox(.06, .5, .03, .01, C.blue, PL), .46, .06, .12), 0, 0, 1.35), sc(at(sph(.11, C.blue, PL), .72, .1, .12), 1.2, .3, 1)); return g;
+  },
+};
+
+/* ---------- items ---------- */
+const HIT = new T.MeshBasicMaterial({ visible: false });
+function makeItem(def) {
+  const root = new T.Group(), body = new T.Group(), model = def.build();
+  const s = def.s || 1; model.scale.setScalar(s); model.updateMatrixWorld(true);
+  const bb = new T.Box3().setFromObject(model), size = bb.getSize(new T.Vector3()), ctr = bb.getCenter(new T.Vector3());
+  body.add(model); root.add(body);
+  const it = { def, root, body, model, baseS: s, mats: [], glow: 0, hov: 0, flash: 0, found: false, active: def.active !== false, ctr, size, targets: [] };
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (!m.userData.noGlow && m.emissive && m.color && !m.vertexColors) { m.userData.c = m.color.clone(); it.mats.push(m); }
+    if (def.precise) { o.userData.item = it; it.targets.push(o); }
+  });
+  if (!def.precise) {
+    const min = def.hitMin || .95, hit = new T.Mesh(new T.BoxGeometry(Math.max(size.x, min), Math.max(size.y, min), Math.max(size.z, min)), HIT);
+    hit.position.copy(ctr); hit.userData.item = it; body.add(hit); it.targets.push(hit);
+  }
+  root.position.set(...def.p); if (def.r) root.rotation.set(...def.r);
+  if (def.init) def.init(it);
+  return it;
+}
+function addLights(scene, ext = 15) {
+  const h = new T.HemisphereLight(0xffffff, 0xffdcae, LH), d = new T.DirectionalLight(0xfff0d2, LD);
+  d.position.set(5, 13, 10); d.castShadow = true; d.shadow.mapSize.set(2048, 2048);
+  const c = d.shadow.camera; c.left = -ext; c.right = ext; c.top = ext * .9; c.bottom = -ext * .75; c.near = 1; c.far = 46;
+  d.shadow.bias = -.0004; d.shadow.normalBias = .03; d.shadow.radius = 4; scene.add(h, d, d.target); return { h, d };
+}
+const LH = .2, LD = 1.1;   // with the reflection map doing the ambient work, the lamps stay modest
+function makeArrow() {
+  const ink = { roughness: .35, emissive: col(0x0b0c1c), emissiveIntensity: .6 }, parts = [rot(at(cone(.36, .6, 0x14162e, ink), 0, .3, 0), PI, 0, 0), at(cyl(.15, .15, .5, 0x14162e, ink), 0, .82, 0)];
+  const rim = new T.MeshBasicMaterial({ color: 0xffffff, side: T.BackSide, toneMapped: false }), g = grp(...parts);
+  parts.forEach((m, i) => { const o = new T.Mesh(m.geometry, rim); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.set(i ? 1.5 : 1.24, i ? 1.1 : 1.22, i ? 1.5 : 1.24); g.add(o); });
+  noShadow(g); g.scale.setScalar(.9); g.visible = false; return g;
+}
+function newLevel(name, cam, ext) {
+  const scene = new T.Scene(); scene.environment = ENV;
+  const L = { name, scene, items: new Map(), list: [], cam, lights: addLights(scene, ext), arrow: makeArrow(), ticks: [], targets: [] };
+  scene.add(L.arrow);
+  L.add = def => { const it = makeItem(def); scene.add(it.root); L.items.set(def.id, it); L.list.push(it); L.targets.push(...it.targets); return it; };
+  return L;
+}
+
+/* ---------- level 1: the room ---------- */
+function buildRoom() {
+  const L = newLevel('room', { look: [0, 1.35, 0], pos: [0, 5.0, 13.6], fitZ: 3, fitHalf: 6.5 }, 10);
+  const S = L.scene, W = 13, D = 8.4, H = 5.7;
+  const floor = at(box(W, .3, D, 0xffffff, { map: TX.floor, roughness: .4 }), 0, -.15, 0); floor.castShadow = false; S.add(floor);
+  const wall = rx => ({ map: wallTex(rx), roughness: .95 });
+  S.add(at(box(W + .6, H, .3, 0xffffff, wall(10)), 0, H / 2, -D / 2 - .15), at(box(.3, H, D, 0xd6ece6, wall(6.4)), -W / 2 - .15, H / 2, 0), at(box(.3, H, D, 0xd6ece6, wall(6.4)), W / 2 + .15, H / 2, 0));
+  S.add(at(box(W, .28, .08, C.white), 0, .14, -D / 2 + .04), at(box(.08, .28, D, C.white), -W / 2 + .04, .14, 0), at(box(.08, .28, D, C.white), W / 2 - .04, .14, 0));
+  S.add(at(box(W + .6, .22, .4, C.white), 0, H + .1, -D / 2 - .15), at(box(.4, .22, D, C.white), -W / 2 - .15, H + .1, 0), at(box(.4, .22, D, C.white), W / 2 + .15, H + .1, 0));
+  // wainscot panelling with a rail, split around the door
+  const WS = 0xfff8ec, wy = 1.18;
+  [[-6.5, 3.98], [5.92, 6.5]].forEach(([a, b]) => S.add(at(box(b - a, wy, .07, WS), (a + b) / 2, wy / 2, -D / 2 + .035), at(rbox(b - a, .1, .13, .03, C.white), (a + b) / 2, wy + .03, -D / 2 + .06)));
+  for (let x = -6; x <= 3.7; x += 1.2) S.add(at(box(.035, wy - .4, .09, 0xe7dcc6), x, wy / 2 + .1, -D / 2 + .035));
+  [-1, 1].forEach(k => { S.add(at(box(.07, wy, D, WS), k * (W / 2 - .035), wy / 2, 0), at(rbox(.13, .1, D, .03, C.white), k * (W / 2 - .06), wy + .03, 0)); for (let z = -3.4; z <= 3.9; z += 1.2) S.add(at(box(.09, wy - .4, .035, 0xe7dcc6), k * (W / 2 - .035), wy / 2 + .1, z)); });
+  // soft contact shadows where walls meet the floor and each other
+  const ao = (w, h, p, r) => { const m = flat(TX.shade, w, h, { transparent: true, depthWrite: false, toneMapped: false }); m.position.set(...p); m.rotation.set(...r); m.renderOrder = 1; S.add(m); };
+  ao(W, 1.2, [0, .008, -D / 2 + .7], [-PI / 2, 0, PI]); ao(W, 1, [0, .5, -D / 2 + .092], [0, 0, 0]);
+  ao(D, 1.2, [-W / 2 + .7, .008, 0], [-PI / 2, 0, -PI / 2]); ao(D, 1.2, [W / 2 - .7, .008, 0], [-PI / 2, 0, PI / 2]);
+  ao(H, 1, [-W / 2 + .5, H / 2, -D / 2 + .1], [0, 0, -PI / 2]); ao(H, 1, [W / 2 - .5, H / 2, -D / 2 + .1], [0, 0, PI / 2]);
+  // bunting on a string
+  const flagC = [C.red, C.yellow, C.blue, C.pink, C.green, C.orange, C.purple], line = [];
+  for (let i = 0; i < 17; i++) { const u = i / 16, f = mk(triGeo(.5, .52, .04), flagC[i % 7], FB); f.position.set(-6.1 + u * 12.2, 5.32 - Math.sin(u * PI) * .34, -D / 2 + .06); f.rotation.z = PI; f.castShadow = false; S.add(f); line.push([f.position.x, f.position.y, f.position.z]); }
+  S.add(tube(line, .014, C.white));
+  [[5.9, 4.4, .16], [3.7, 4.6, .2], [-0.9, 4.75, .12], [-4.2, 4.6, .14]].forEach(([x, y, r]) => { const k = mk(starGeo(r, .03), 0xc4f5ec); k.position.set(x, y, -D / 2 + .03); k.castShadow = false; S.add(k); });
+  const pic = grp(rbox(1.2, 1.04, .08, .03, 0xf0b070, WD), at(flat(TX.art, 1.02, .86), 0, 0, .045)); pic.position.set(-5.35, 3.55, -D / 2 + .05); S.add(pic);
+
+  const tgt = (id, word, build, p, o) => L.add(Object.assign({ id, word, art: /^[aeiou]/.test(word) ? 'an' : 'a', build, p }, o));
+  // distractors that are also furniture
+  tgt('rug', 'rug', Models.rug, [.2, 0, 1.1], { precise: true });
+  tgt('table', 'table', Models.desk, [1.8, 0, -3.35], { precise: true });
+  tgt('window', 'window', Models.window, [-2.3, 3.05, -4.16], { precise: true });
+  tgt('door', 'door', Models.door, [4.95, 0, -4.1], { precise: true });
+  tgt('shelf', 'shelf', Models.shelf, [1.8, 2.7, -3.78], { precise: true });
+  tgt('basket', 'basket', Models.basket, [4.4, 0, 1.7]);
+  tgt('plant', 'plant', Models.plant, [5.55, 0, 3.0]);
+  tgt('duck', 'duck', Models.duck, [2.3, 0, 2.8], { r: [0, -.7, 0] });
+  tgt('hat', 'hat', Models.hat, [3.3, 0, .2]);
+  tgt('drum', 'drum', Models.drum, [4.7, 0, -1.4]);
+  tgt('robot', 'robot', Models.robot, [-3.5, 0, 1.9], { r: [0, .35, 0] });
+  tgt('blocks', 'blocks', Models.blocks, [-1.3, 0, -2.9], { art: '' });
+  tgt('rocket', 'rocket', Models.rocket, [1.95, 2.7, -3.72]);
+
+  // round 1
+  tgt('bed', 'bed', Models.bed, [-4.9, 0, -2.25], { precise: true,
+    init(it) { const { blanket, pillow } = it.model.userData; blanket.position.set(.45, 1.36, 1.0); blanket.rotation.set(.12, .6, .22); blanket.scale.set(.72, 2.3, .62); pillow.position.set(-.45, 1.3, -.3); pillow.rotation.set(.25, .9, .3); },
+    async found(it) { const { blanket, pillow } = it.model.userData; await Promise.all([pose(blanket, { p: [0, 1.12, .55], r: [0, 0, 0], s: 1 }, .8, .35), pose(pillow, { p: [0, 1.2, -1.1], r: [0, 0, 0] }, .7, .4)]); } });
+  tgt('chair', 'chair', Models.chair, [1.0, .47, .8], { r: [0, .5, PI / 2],
+    async found(it) { await pose(it.root, { p: [1.0, 0, .8], r: [0, .5, 0] }, .5, .5, ease.out); await pose(it.root, { p: [2.65, 0, -2.0], r: [0, PI * .92, 0] }, .8, .3); } });
+  tgt('ball', 'ball', Models.ball, [-1.3, .46, 1.1], {
+    async found(it) { await hop(it.body, .9, .36, 2); await pose(it.root, { p: [4.4, .76, 1.7] }, .8, 1.8); await hop(it.body, .2, .25); } });
+  tgt('cat', 'cat', Models.cat, [-2.3, 1.99, -3.8], {
+    async found(it) {
+      const { head, eyes, tail, body } = it.model.userData; sfx.meow();
+      eyes.forEach(e => anim(.2, t => { e.scale.y = lerp(.15, 1.15, t); }));
+      await Promise.all([anim(.5, t => { head.position.y = lerp(.4, .62, t); head.rotation.y = lerp(-.5, -.9, t); }, ease.back), anim(.9, (t, k) => { const s = Math.sin(PI * k); body.scale.set(1.35 + s * .3, .72 - s * .1, .9); }, ease.lin)]);
+      it.tick = (dt, t) => { tail.rotation.y = Math.sin(t * 4) * .35; };
+    } });
+  // round 2
+  tgt('teddy', 'teddy bear', Models.teddy, [1.75, .4, -3.0], { r: [0, 0, 1.45],
+    async found(it) { const { armR } = it.model.userData; await pose(it.root, { p: [-4.9, 1.2, -2.6], r: [0, .25, 0] }, 1, 1.7); await anim(1, (t, k) => { armR.rotation.z = 1.5 + Math.sin(k * PI * 6) * .45; }, ease.lin); it.tick = (dt, t) => { armR.rotation.z = 1.4 + Math.sin(t * 5) * .3; }; setTimeout(() => { it.tick = null; armR.rotation.z = 0; }, 2500); } });
+  tgt('doll', 'doll', Models.doll, [3.05, 2.72, -3.55], { r: [.35, 0, -1.0],
+    async found(it) { await pose(it.root, { p: [2.75, 2.7, -3.7], r: [0, 0, 0] }, .6, .5); await anim(.9, (t, k) => { it.body.scale.y = 1 - Math.sin(PI * k) * .16; it.body.rotation.y = t * PI * 2; }); it.body.rotation.y = 0; } });
+  tgt('book', 'book', Models.book, [.9, .1, 3.35], { r: [-PI / 2, 0, .5],
+    async found(it) { await pose(it.root, { p: [.9, 1.3, 3.0], r: [0, PI * 2 - .01, 0] }, .5, 0, ease.out); await pose(it.root, { p: [.72, 2.7, -3.72], r: [0, .25, 0] }, .9, 1); } });
+  tgt('lamp', 'lamp', Models.lamp, [.95, 1.66, -3.3], { r: [0, 0, -1.48],
+    init(it) { const g = glowSprite(0xffd98a, 1.9, 0); g.position.set(0, .9, .1); it.model.add(g); it.model.userData.glow = g; },
+    async found(it) { const { shade, bulb, light, glow } = it.model.userData; await pose(it.root, { p: [1.05, 1.32, -3.4], r: [0, 0, 0] }, .6, .3, ease.back); sfx.pop(); await anim(.5, t => { shade.material.emissiveIntensity = lerp(.05, .52, t); bulb.material.emissiveIntensity = lerp(.05, .85, t); light.intensity = t * .65; glow.material.opacity = t * .26; L.lights.h.intensity = LH + t * .04; }); } });
+  // round 3
+  tgt('cup', 'cup', Models.cup, [1.3, 2.7, -3.7], { s: 1.1,
+    async found(it) { const { steam } = it.model.userData; await pose(it.root, { p: [1.95, 1.32, -3.05] }, .9, 1.1); steam.visible = true; it.tick = (dt, t) => steam.children.forEach((s, i) => { const u = (t * .5 + i / 3) % 1; s.position.set(Math.sin(u * 6 + i * 2) * .08, .55 + u * .7, 0); s.scale.setScalar(.6 + u * .9); s.material.opacity = .7 * (1 - u); }); } });
+  tgt('clock', 'clock', Models.clock, [.42, 4.22, -4.1], { r: [0, 0, .75],
+    async found(it) { const { hh, mh } = it.model.userData; sfx.tick(); await pose(it.root, { r: [0, 0, 0] }, .5, 0, ease.back); let sp = 14; it.tick = dt => { sp = Math.max(.35, sp - dt * 9); mh.rotation.z -= dt * sp; hh.rotation.z -= dt * sp / 12; }; await wait(600); } });
+  tgt('train', 'train', Models.train, [-2.7, 0, -1.35], { r: [0, -.45, 0],
+    async found(it) { sfx.choo(); await pose(it.root, { r: [0, -.98, 0] }, .3); const wob = (dt, t) => { it.body.position.y = Math.abs(Math.sin(t * 22)) * .04; }; it.tick = wob; await pose(it.root, { p: [.3, 0, 3.15] }, 1.5, 0, ease.io); await pose(it.root, { r: [0, 0, 0] }, .35); it.tick = null; it.body.position.y = 0; } });
+  tgt('box', 'box', Models.box, [-4.9, 0, .6], { r: [0, .2, 0],
+    async found(it) { const { lid } = it.model.userData; sfx.pop(); await anim(.6, t => { lid.rotation.x = -1.75 * t; }, ease.back); const p = screenOf(it); fx.burst(p.x, p.y - 30, 26, 1.5); } });
+
+  L.rounds = [['bed', 'chair', 'ball', 'cat'], ['teddy', 'doll', 'book', 'lamp'], ['cup', 'clock', 'train', 'box']];
+  L.bg = 'room';
+  return L;
+}
+
+/* ---------- level 2: the street ---------- */
+function buildStreet() {
+  const L = newLevel('street', { look: [0, 2.0, 0], pos: [0, 5.6, 15.6], fitZ: 3.6, fitHalf: 7.4 }, 17);
+  const S = L.scene;
+  S.fog = new T.Fog(col(0xd9f4ff), 30, 105); const FOGC = { sunny: 0xd9f4ff, rainy: 0xa9b8cc, snowy: 0xeef6ff, windy: 0xdcf7ef };
+  const grass = at(box(120, .4, 34, 0xffffff, { map: TX.grass, roughness: 1 }), 0, -.2, 6); grass.castShadow = false; S.add(grass); L.grass = grass.material;
+  const snowCover = new T.Mesh(new T.PlaneGeometry(120, 34), M(0xf6fbff, { transparent: true, opacity: 0, roughness: .85 })); snowCover.rotation.x = -PI / 2; snowCover.position.set(0, .012, 6); snowCover.receiveShadow = true; S.add(snowCover);
+  const hills = [[-15, -1.6, -15, 9, 0x5fc948], [3, -2.4, -17, 10, 0x6fd24e], [18, -1.4, -15, 8, 0x58bf44], [-30, -2, -16, 9, 0x6fd24e], [32, -2, -17, 9, 0x5fc948]].map(([x, y, z, r, c]) => { const h = sc(at(sph(r, c, { roughness: 1 }), x, y, z), 1.7, .62, 1); h.castShadow = false; S.add(h); return { m: h.material, c: h.material.color.clone() }; });
+  [-2.25, 2.25].forEach(z => { const k = at(box(120, .12, 1.2, 0xffffff, { map: TX.pave, roughness: .85 }), 0, .06, .7 + z); k.castShadow = false; S.add(k); });
+  [[-8.2, -2.6], [7.6, -6], [-1.5, -7.2], [9, 3.8], [-8.6, 3.9], [-2.6, -3.4], [-8, -3.6]].forEach(([x, z], i) => S.add(grp(sc(at(sph(.6, i % 2 ? 0x3dbb58 : 0x58d06c, LEAF), x, .3, z), 1.3, .8, 1), at(sph(.42, 0x4cc763, LEAF), x + .55, .28, z + .15))));
+  // far scenery: pines, round trees and two neighbours' houses
+  const pine = (x, z, k) => { const g = grp(at(cyl(.12, .16, .7, 0x8a5a34, BARK), 0, .35, 0), at(cone(.78, 1.2, 0x2f9f49, LEAF), 0, 1.2, 0), at(cone(.62, 1.0, 0x3dbb58, LEAF), 0, 1.85, 0), at(cone(.44, .8, 0x4cc763, LEAF), 0, 2.4, 0)); g.position.set(x, 0, z); g.scale.setScalar(k); S.add(g); };
+  const round = (x, z, k) => { const g = grp(at(cyl(.14, .2, 1.2, 0xa86c40, BARK), 0, .6, 0), at(sph(.8, 0x45c05c, LEAF), 0, 1.7, 0), at(sph(.6, 0x5fd472, LEAF), -.5, 1.5, .2), at(sph(.58, 0x36ab4f, LEAF), .5, 1.55, .1)); g.position.set(x, 0, z); g.scale.setScalar(k); S.add(g); };
+  [[-11.5, -7.5, 1.5], [-14.6, -8.6, 1.8], [8.6, -8.2, 1.6], [14.4, -7.4, 1.5], [-1.9, -9.6, 1.8], [18, -9, 2], [-19, -8, 1.9]].forEach(a => pine(...a));
+  [[-9.6, -9.6, 1.7], [5.2, -9.4, 1.6], [12.4, -6.2, 1.3], [-16.5, -6, 1.4]].forEach(a => round(...a));
+  const hut = (x, z, wallC, roofC, ry) => { const g = grp(at(rbox(2.6, 1.9, 2.4, .08, wallC, { map: TX.plaster, roughness: .9 }), 0, .95, 0), at(mk(triGeo(3.1, 1.2, 2.7), roofC, { map: TX.shingle, roughness: .75 }), 0, 1.88, 0), at(rbox(.5, .95, .08, .03, 0x8a5a34, WD), -.5, .5, 1.21), at(rbox(.62, .62, .08, .03, 0xbfe6ff, { roughness: .1 }), .55, 1.08, 1.21)); g.position.set(x, 0, z); g.rotation.y = ry; S.add(g); };
+  hut(10.6, -7.4, 0xffe3e8, 0x6b86e0, -.25); hut(-13.4, -6.6, 0xeaf7ff, 0x45b083, .3);
+  [[-5.3, -2.72], [-5.1, -2.36]].forEach(([x, z], i) => { const k = at(cyl(.3, .32, .05, 0xc9c2b4, { roughness: .9 }, 12), x, .03, z); k.scale.z = .7; k.castShadow = false; S.add(k); });
+  const IR = { metalness: .7, roughness: .4 }, post = grp(at(cyl(.07, .1, 3.6, 0x3c4354, IR), 0, 1.8, 0), at(cyl(.17, .2, .14, 0x3c4354, IR), 0, .07, 0), rot(at(cyl(.045, .045, .8, 0x3c4354, IR), .36, 3.56, 0), 0, 0, PI / 2), at(cyl(.2, .12, .26, 0x3c4354, IR), .74, 3.44, 0), at(sph(.13, 0xfff3c2, { emissive: col(0xffe9a0), emissiveIntensity: .7 }), .74, 3.3, 0));
+  post.position.set(-8.5, 0, -1.55); S.add(post);
+  // grass blades and little meadow flowers
+  const free = (x, z) => !(z > -2.3 && z < 3.72) && !(x > -7.9 && x < -2.7 && z > -6.9 && z < -2.6), dm = new T.Object3D(), tc = new T.Color();
+  const blade = new T.ConeGeometry(.045, .34, 4); blade.translate(0, .17, 0);
+  const tufts = new T.InstancedMesh(blade, new T.MeshStandardMaterial({ roughness: .9 }), 1800); tufts.receiveShadow = true;
+  for (let n = 0; n < 1800;) { const x = rnd(-17, 17), z = rnd(-8.5, 8.5); if (!free(x, z)) continue; dm.position.set(x, 0, z); dm.rotation.set(rnd(-.3, .3), rnd(0, 3), rnd(-.3, .3)); dm.scale.set(1, rnd(.6, 1.6), 1); dm.updateMatrix(); tufts.setMatrixAt(n, dm.matrix); tufts.setColorAt(n, tc.setHSL(rnd(.27, .35), rnd(.5, .72), rnd(.2, .36))); n++; }
+  const daisies = new T.InstancedMesh(new T.SphereGeometry(.075, 8, 6), new T.MeshStandardMaterial({ roughness: .6 }), 150), dcs = [0xffffff, 0xffd23f, 0xff8fc0, 0xffffff].map(col);
+  for (let n = 0; n < 150;) { const x = rnd(-15, 15), z = rnd(-8, 8); if (!free(x, z)) continue; dm.position.set(x, rnd(.16, .26), z); dm.rotation.set(0, 0, 0); dm.scale.set(1, .7, 1); dm.updateMatrix(); daisies.setMatrixAt(n, dm.matrix); daisies.setColorAt(n, pick(dcs)); n++; }
+  S.add(tufts, daisies);
+
+  const tgt = (id, word, build, p, o) => L.add(Object.assign({ id, word, art: 'a', build, p }, o));
+  tgt('road', 'road', Models.road, [0, 0, .7], { precise: true });
+  tgt('bench', 'bench', Models.bench, [-.4, 0, -2.7], { precise: true });
+  tgt('mailbox', 'mailbox', Models.mailbox, [-4.5, 0, 3.0], { r: [0, .3, 0] });
+  tgt('fence', 'fence', Models.fence, [5.3, 0, 4.0], { precise: true });
+  const sun = tgt('sun', 'sun', Models.sun, [8.4, 7.4, -9], { art: 'the', s: 1.15, init(it) { it.model.add(glowSprite(0xffe9a0, 6.5, .7)); } });
+  const clouds = [[-6.5, 7.3, -9, 1.2], [.5, 8.1, -11, 1.5], [-13, 6.6, -10, 1]].map(([x, y, z, s], i) => tgt('cloud' + i, 'cloud', Models.cloud, [x, y, z], { s: s * 1.2 }));
+  L.ticks.push((dt, t) => { sun.model.userData.rays.rotation.z = t * .5; clouds.forEach((c, i) => { c.root.position.x += dt * (L.wind ? 2.2 : .12) * (1 + i * .3); if (c.root.position.x > 20) c.root.position.x = -20; }); });
+
+  tgt('house', 'house', Models.house, [-5.3, 0, -4.9], { precise: true,
+    async found(it) { const { panes, smoke } = it.model.userData; const c0 = panes[0].material.color.clone(), c1 = col(0xffc640); await anim(.6, t => panes.forEach(p => { p.material.emissiveIntensity = t * .55; p.material.color.lerpColors(c0, c1, t); })); smoke.visible = true; it.tick = (dt, t) => smoke.children.forEach((s, i) => { const u = (t * .35 + i / 4) % 1; s.position.set(u * .7 + Math.sin(u * 5 + i) * .12, u * 1.6, 0); s.scale.setScalar(.5 + u * 1.2); s.material.opacity = .85 * (1 - u); }); } });
+  tgt('tree', 'tree', Models.tree, [1.3, 0, -4.7], {
+    async found(it) { const { crown, apples } = it.model.userData; const a = apples[1]; await anim(.9, (t, k) => { crown.rotation.z = Math.sin(k * PI * 4) * .12 * (1 - k); }, ease.lin); const y0 = a.position.y; await anim(.7, t => { const b = t < .7 ? t / .7 : 1 - Math.abs(Math.sin((t - .7) / .3 * PI)) * .12; a.position.y = lerp(y0, -2.95, b * b); a.position.z = 1.28 + t * .7; }, ease.lin); } });
+  tgt('car', 'car', Models.car, [-2.3, 0, 1.45], {
+    async found(it) { const { lights } = it.model.userData; sfx.beep(); hop(it.body, .25, .3, 2); await anim(1, (t, k) => { const on = Math.sin(k * PI * 6) > 0; lights.forEach(l => { l.material.emissiveIntensity = on ? 2.2 : .1; }); }, ease.lin); lights.forEach(l => { l.material.emissiveIntensity = 1.3; }); } });
+  tgt('dog', 'dog', Models.dog, [.3, 0, 3.35], { r: [0, -.55, 0], s: 1.05,
+    async found(it) { const { tail } = it.model.userData; sfx.woof(); it.tick = (dt, t) => { tail.rotation.x = Math.sin(t * 18) * .6; }; await hop(it.body, .5, .32, 3); } });
+  tgt('bus', 'bus', Models.bus, [5.0, 0, -.05], {
+    async found(it) { const { heads, lights } = it.model.userData; sfx.honk(); lights.forEach(l => { l.material.emissiveIntensity = 1.6; }); it.tick = (dt, t) => heads.forEach((h, i) => { h.position.y = 1.58 + Math.abs(Math.sin(t * 5 + i)) * .1; }); await hop(it.body, .22, .3, 2); } });
+  tgt('bike', 'bike', Models.bike, [5.1, 0, 4.55], { r: [-.14, 0, 0],
+    async found(it) { const { wheels } = it.model.userData; sfx.bell(); hop(it.body, .3, .3, 2); await anim(1.3, t => wheels.forEach(w => { w.rotation.z = -t * PI * 6; }), ease.out); } });
+  tgt('bird', 'bird', Models.bird, [7.05, 1.13, 4.0], { r: [0, -2.2, 0], s: 1.15,
+    async found(it) { const { wings } = it.model.userData; sfx.tweet(); it.tick = (dt, t) => wings.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * (.6 + Math.sin(t * 30) * .7); }); const p = it.root.position.clone(); await anim(1.7, (t, k) => { const a = k * PI * 2; it.root.position.set(p.x - Math.sin(a) * 1.5, p.y + (1 - Math.cos(a)) * .9, p.z + Math.sin(a * 2) * .3); }, ease.io); it.root.position.copy(p); it.tick = null; wings.forEach(w => { w.rotation.x = 0; }); } });
+  tgt('flower', 'flower', Models.flower, [2.3, 0, 3.6], { s: 1.25,
+    init(it) { it.model.userData.head.scale.setScalar(.45); },
+    async found(it) { const { head, fly, pl, pr } = it.model.userData; sfx.pop(); await anim(.7, t => head.scale.setScalar(lerp(.45, 1, t)), ease.back); fly.visible = true; it.tick = (dt, t) => { fly.position.set(Math.cos(t * 1.6) * .6, 1.55 + Math.sin(t * 2.3) * .2, Math.sin(t * 1.6) * .5 + .2); fly.rotation.y = -t * 1.6; pl.rotation.z = Math.sin(t * 22) * .9; pr.rotation.z = -Math.sin(t * 22) * .9; }; } });
+
+  // weather tokens (round 3)
+  const WX = [['sunny', 'sun'], ['rainy', 'rain'], ['snowy', 'snow'], ['windy', 'wind']];
+  L.tokens = WX.map(([adj, word], i) => {
+    const it = tgt(adj, word, () => Models.token(adj), [-5.1 + i * 3.4, 5.55, -1.5], { art: 'the', adj, active: false, async found() { sfx.pop(); L.setWeather(adj); await wait(900); } });
+    it.root.scale.setScalar(.001); return it;
+  });
+  L.ticks.push((dt, t) => L.tokens.forEach((k, i) => { if (k.active) { k.body.position.y = Math.sin(t * 1.6 + i * 1.3) * .12; k.body.rotation.y = Math.sin(t * .9 + i) * .18; } }));
+
+  // weather props
+  const puddles = [[-5.5, .7, 1.1], [1.2, 1.2, .8], [-.6, 3.2, .7], [7.2, 1.0, .9]].map(([x, z, r]) => { const p = sc(at(cyl(r, r, .02, 0x7fc8f5, { roughness: .1, transparent: true, opacity: .85 }), x, .13, z), 1.4, 1, .8); p.castShadow = false; p.scale.multiplyScalar(.001); S.add(p); return p; });
+  const snowman = grp(at(sph(.6, C.white), 0, .55, 0), at(sph(.44, C.white), 0, 1.4, 0), at(sph(.32, C.white), 0, 2.05, 0), rot(at(cone(.07, .32, C.orange), 0, 2.03, .42), PI / 2, 0, 0), at(sph(.045, C.dark), -.12, 2.14, .28), at(sph(.045, C.dark), .12, 2.14, .28), at(cyl(.22, .26, .3, C.red), 0, 2.46, 0), at(cyl(.36, .36, .05, C.red), 0, 2.32, 0), rot(at(tor(.36, .08, C.blue), 0, 1.78, 0), PI / 2, 0, 0));
+  snowman.position.set(-1.9, 0, -2.9); snowman.scale.setScalar(.001); S.add(snowman);
+  const dark = [[-7, 7.6, -8, 1.9], [0, 8.2, -9, 2.3], [7.5, 7.7, -8, 2]].map(([x, y, z, s]) => { const c = Models.cloud(); c.traverse(o => { if (o.isMesh) o.material = M(0x7f8da3); }); c.position.set(x, y, z); c.scale.multiplyScalar(s * .001); c.userData.s = s; S.add(c); return c; });
+  const bows = [0xff4747, 0xff9f1c, 0xffd23f, 0x43c463, 0x2f8fe8, 0x8a5cf6].map((c, i) => { const m = new T.Mesh(new T.TorusGeometry(11.5 - i * .5, .26, 8, 60, PI), new T.MeshBasicMaterial({ color: col(c), transparent: true, opacity: .9 })); m.position.set(0, -.5, -13); m.scale.setScalar(.001); S.add(m); return m; });
+  // particles
+  const N = 520, pg = new T.BufferGeometry(), pp = new Float32Array(N * 3), seed = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pp[i * 3] = rnd(-16, 16); pp[i * 3 + 1] = rnd(0, 11); pp[i * 3 + 2] = rnd(-9, 9); seed[i] = Math.random(); }
+  pg.setAttribute('position', new T.BufferAttribute(pp, 3));
+  const tex = draw => { const c = document.createElement('canvas'); c.width = c.height = 64; draw(c.getContext('2d')); return new T.CanvasTexture(c); };
+  const texes = {
+    rain: tex(x => { const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, '#fff'); x.strokeStyle = g; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(38, 4); x.lineTo(28, 58); x.stroke(); }),
+    snow: tex(x => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, '#fff'); g.addColorStop(.6, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
+    leaf: tex(x => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(32, 32, 26, 12, .6, 0, 7); x.fill(); }),
+  };
+  const pm = new T.PointsMaterial({ size: .4, map: texes.rain, transparent: true, depthWrite: false, sizeAttenuation: true });
+  const pts = new T.Points(pg, pm); pts.frustumCulled = false; pts.visible = false; S.add(pts);
+  let pmode = null;
+  L.ticks.push((dt, t) => {
+    if (!pmode) return;
+    for (let i = 0; i < N; i++) {
+      const s = seed[i], k = i * 3;
+      if (pmode === 'rain') { pp[k + 1] -= dt * (13 + s * 5); pp[k] -= dt * 2.4; }
+      else if (pmode === 'snow') { pp[k + 1] -= dt * (1.1 + s * 1.2); pp[k] += Math.sin(t * 1.5 + s * 40) * dt * .7; }
+      else { pp[k] += dt * (6 + s * 6); pp[k + 1] += Math.sin(t * 4 + s * 40) * dt * 1.6 - dt * .25; }
+      if (pp[k + 1] < 0) pp[k + 1] += 11; if (pp[k + 1] > 11) pp[k + 1] -= 11; if (pp[k] > 16) pp[k] -= 32; if (pp[k] < -16) pp[k] += 32;
+    }
+    pg.attributes.position.needsUpdate = true;
+  });
+  const treeCrown = L.items.get('tree').model.userData.crown;
+  L.ticks.push((dt, t) => { if (L.wind) treeCrown.rotation.z = Math.sin(t * 5) * .1 + .08; });
+
+  L.weather = 'sunny';
+  L.setWeather = kind => {
+    L.weather = kind; L.wind = kind === 'windy'; setBg(kind);
+    const snow = kind === 'snowy', rain = kind === 'rainy', sunny = kind === 'sunny';
+    pmode = rain ? 'rain' : snow ? 'snow' : kind === 'windy' ? 'leaf' : null; pts.visible = !!pmode;
+    if (pmode) { pm.map = texes[pmode]; pm.size = rain ? .55 : snow ? .3 : .42; pm.color.set(rain ? 0xcfeaff : snow ? 0xffffff : 0xff9f1c).convertSRGBToLinear(); pm.needsUpdate = true; }
+    const h0 = L.lights.h.intensity, d0 = L.lights.d.intensity, h1 = rain ? LH * .8 : snow ? LH * 1.5 : LH, d1 = rain ? LD * .25 : snow ? LD * .45 : sunny ? LD * 1.08 : LD * .85;
+    const g0 = L.grass.color.clone(), g1 = col(rain ? 0xb4c6b2 : 0xffffff), s0 = snowCover.material.opacity, s1 = snow ? .96 : 0, f0 = S.fog.color.clone(), f1 = col(FOGC[kind]), hc = hills.map(h => h.m.color.clone()), white = col(0xf4faff);
+    tufts.visible = daisies.visible = !snow;
+    anim(.9, t => { L.lights.h.intensity = lerp(h0, h1, t); L.lights.d.intensity = lerp(d0, d1, t); L.grass.color.lerpColors(g0, g1, t); snowCover.material.opacity = lerp(s0, s1, t); S.fog.color.lerpColors(f0, f1, t); hills.forEach((h, i) => h.m.color.lerpColors(hc[i], snow ? white : h.c, t)); });
+    puddles.forEach((p, i) => pose(p, { s: rain ? [1.4, 1, .8] : [.001, .001, .001] }, .8, 0, ease.out));
+    pose(snowman, { s: snow ? 1 : .001 }, .7, 0, snow ? ease.back : ease.io);
+    dark.forEach(c => { const s = (rain || snow) ? c.userData.s : .001; pose(c, { s: [1.2 * s, .82 * s, .6 * s] }, .8); });
+    const showSun = sunny; sun.active = false; pose(sun.root, { s: showSun ? 1.5 : .001, p: showSun ? [6.6, 6.9, -7] : [8.4, 7.4, -9] }, .9, 0, showSun ? ease.back : ease.io);
+    kiki.glasses.visible = sunny && L.tokensOn;
+    if (treeCrown && !L.wind) treeCrown.rotation.z = 0;
+    if (rain) sfx.rain(); if (kind === 'windy') sfx.whoosh(); if (sunny) sfx.shine(); if (snow) sfx.chime();
+  };
+  L.showTokens = async () => {
+    L.tokensOn = true; sun.active = false; pose(sun.root, { s: .001 }, .5); clouds.forEach(c => { c.active = false; pose(c.root, { s: .001 }, .5); });
+    for (const k of L.tokens) { k.active = true; sfx.pop(); pose(k.root, { s: 1 }, .45, 0, ease.back); await wait(160); }
+  };
+  L.rainbow = async () => { L.tokens.forEach(k => { k.active = false; pose(k.root, { s: .001 }, .4); }); L.setWeather('sunny'); kiki.glasses.visible = false; bows.forEach((b, i) => setTimeout(() => pose(b, { s: 1 }, .9, 0, ease.out), i * 90)); await wait(700); };
+  L.rounds = [['house', 'tree', 'car', 'dog'], ['bus', 'bike', 'bird', 'flower'], ['sunny', 'rainy', 'snowy', 'windy']];
+  L.bg = 'sunny';
+  return L;
+}
+
+/* ---------- level 3: the park ---------- */
+function meadow(S, free, nT = 1800, nD = 150) {
+  const dm = new T.Object3D(), tc = new T.Color(), blade = new T.ConeGeometry(.045, .34, 4); blade.translate(0, .17, 0);
+  const tufts = new T.InstancedMesh(blade, new T.MeshStandardMaterial({ roughness: .9 }), nT); tufts.receiveShadow = true;
+  for (let n = 0; n < nT;) { const x = rnd(-17, 17), z = rnd(-8.5, 8.5); if (!free(x, z)) continue; dm.position.set(x, 0, z); dm.rotation.set(rnd(-.3, .3), rnd(0, 3), rnd(-.3, .3)); dm.scale.set(1, rnd(.6, 1.6), 1); dm.updateMatrix(); tufts.setMatrixAt(n, dm.matrix); tufts.setColorAt(n, tc.setHSL(rnd(.27, .35), rnd(.5, .72), rnd(.2, .36))); n++; }
+  const daisies = new T.InstancedMesh(new T.SphereGeometry(.075, 8, 6), new T.MeshStandardMaterial({ roughness: .6 }), nD), dcs = [0xffffff, 0xffd23f, 0xff8fc0, 0xffffff].map(col);
+  for (let n = 0; n < nD;) { const x = rnd(-15, 15), z = rnd(-8, 8); if (!free(x, z)) continue; dm.position.set(x, rnd(.16, .26), z); dm.rotation.set(0, 0, 0); dm.scale.set(1, .7, 1); dm.updateMatrix(); daisies.setMatrixAt(n, dm.matrix); daisies.setColorAt(n, pick(dcs)); n++; }
+  S.add(tufts, daisies);
+}
+function addPine(S, x, z, k) { const g = grp(at(cyl(.12, .16, .7, 0x8a5a34, BARK), 0, .35, 0), at(cone(.78, 1.2, 0x2f9f49, LEAF), 0, 1.2, 0), at(cone(.62, 1.0, 0x3dbb58, LEAF), 0, 1.85, 0), at(cone(.44, .8, 0x4cc763, LEAF), 0, 2.4, 0)); g.position.set(x, 0, z); g.scale.setScalar(k); S.add(g); }
+function addRound(S, x, z, k) { const g = grp(at(cyl(.14, .2, 1.2, 0xa86c40, BARK), 0, .6, 0), at(sph(.8, 0x45c05c, LEAF), 0, 1.7, 0), at(sph(.6, 0x5fd472, LEAF), -.5, 1.5, .2), at(sph(.58, 0x36ab4f, LEAF), .5, 1.55, .1)); g.position.set(x, 0, z); g.scale.setScalar(k); S.add(g); }
+function addLamp(S, x, z, ry = 0) {
+  const IR = { metalness: .7, roughness: .4 }, g = grp(at(cyl(.07, .1, 3.2, 0x3c4354, IR), 0, 1.6, 0), at(cyl(.17, .2, .14, 0x3c4354, IR), 0, .07, 0), at(cyl(.24, .16, .2, 0x3c4354, IR), 0, 3.3, 0), at(sph(.2, 0xfff3c2, { emissive: col(0xffe9a0), emissiveIntensity: .7 }), 0, 3.5, 0), at(cone(.26, .22, 0x3c4354, IR), 0, 3.78, 0));
+  g.position.set(x, 0, z); g.rotation.y = ry; S.add(g);
+}
+function buildPark() {
+  const L = newLevel('park', { look: [0, 2.0, 0], pos: [0, 5.6, 15.6], fitZ: 3.6, fitHalf: 7.6 }, 17);
+  const S = L.scene; S.fog = new T.Fog(col(0xd9f4ff), 30, 105);
+  const grass = at(box(120, .4, 34, 0xffffff, { map: TX.grass, roughness: 1 }), 0, -.2, 6); grass.castShadow = false; S.add(grass);
+  [[-15, -1.6, -15, 9, 0x5fc948], [3, -2.4, -17, 10, 0x6fd24e], [18, -1.4, -15, 8, 0x58bf44], [-30, -2, -16, 9, 0x6fd24e], [32, -2, -17, 9, 0x5fc948]].forEach(([x, y, z, r, c]) => { const h = sc(at(sph(r, c, { roughness: 1 }), x, y, z), 1.7, .62, 1); h.castShadow = false; S.add(h); });
+  // a sandy path winding through, with a little plaza for the fountain
+  const PP = [[-13, 1.0], [-6, .5], [-1.5, -.4], [2.2, -.9], [6.5, -.2], [13, .3]], SAND = { map: TX.plaster, roughness: 1 };
+  const pathZ = x => { for (let i = 1; i < PP.length; i++) if (x <= PP[i][0]) { const [x0, z0] = PP[i - 1], [x1, z1] = PP[i]; return lerp(z0, z1, clamp((x - x0) / (x1 - x0), 0, 1)); } return PP[PP.length - 1][1]; };
+  const path = tube(PP.map(([x, z]) => [x, 0, z]), .9, 0xecd9ae, SAND); path.scale.y = .035; path.position.y = .03; path.castShadow = false; S.add(path);
+  const plaza = at(cyl(2.4, 2.4, .08, 0xe6dcc6, SAND, 44), 2.2, .04, -1.6); plaza.castShadow = false; S.add(plaza);
+  const free = (x, z) => Math.abs(z - pathZ(x)) > 1.15 && Math.hypot(x - 2.2, z + 1.6) > 2.65 && ((x - 4.2) / 3.45) ** 2 + ((z - 3.1) / 2.15) ** 2 > 1 && !(x > -8.2 && x < -5.2 && z > -3.1 && z < -.2);
+  meadow(S, free);
+  [[-11.5, -8, 1.6], [-14.6, -9, 1.9], [9.2, -8.4, 1.7], [14.4, -7.8, 1.6], [-2.6, -9.4, 1.8], [18, -9, 2], [-19, -8, 1.9], [2.4, -9.8, 1.7]].forEach(a => addPine(S, ...a));
+  [[-8.6, -8.6, 1.8], [8.6, -6.4, 1.5], [12.4, -6.6, 1.4], [-16.5, -6.4, 1.5], [-1.2, -7.8, 1.4], [-10.6, -4.2, 1.3]].forEach(a => addRound(S, ...a));
+  [-12, -8, -4, 0, 4, 8, 12].forEach(x => { const f = Models.fence(); f.position.set(x, 0, -6.9); S.add(f); });
+  [[-9.2, -3.2], [9.6, 4.4], [-1.9, -6.2], [8.9, -3.4]].forEach(([x, z], i) => S.add(grp(sc(at(sph(.6, i % 2 ? 0x3dbb58 : 0x58d06c, LEAF), x, .3, z), 1.3, .8, 1), at(sph(.42, 0x4cc763, LEAF), x + .55, .28, z + .15))));
+  addLamp(S, -9.0, -.5); addLamp(S, 8.7, -4.4);
+  const peg = at(cyl(.06, .08, .34, C.wood, WD), -4.9, .17, 2.0); S.add(peg);
+
+  const tgt = (id, word, build, p, o) => L.add(Object.assign({ id, word, art: /^[aeiou]/.test(word) ? 'an' : 'a', build, p }, o));
+  tgt('pond', 'pond', Models.pond, [4.2, 0, 3.1], { precise: true });
+  tgt('sandbox', 'sandbox', Models.sandbox, [-6.7, 0, -1.65], { precise: true });
+  tgt('bucket', 'bucket', Models.bucket, [-6.5, .18, -1.2]);
+  const sun = tgt('sun', 'sun', Models.sun, [8.0, 7.3, -9], { art: 'the', s: 1.15, init(it) { it.model.add(glowSprite(0xffe9a0, 6.5, .7)); } });
+  const clouds = [[-8.5, 7.4, -9, 1.2], [1.5, 8.1, -11, 1.5], [-15, 6.6, -10, 1]].map(([x, y, z, k], i) => tgt('cloud' + i, 'cloud', Models.cloud, [x, y, z], { s: k * 1.2 }));
+  L.ticks.push((dt, t) => { sun.model.userData.rays.rotation.z = t * .5; clouds.forEach((c, i) => { c.root.position.x += dt * .12 * (1 + i * .3); if (c.root.position.x > 20) c.root.position.x = -20; }); });
+
+  // round 1: the big things
+  tgt('slide', 'slide', Models.slide, [-5.9, 0, -4.8], {
+    async found(it) {
+      const { rider } = it.model.userData; rider.visible = true; sfx.slide();
+      await anim(.3, t => rider.scale.setScalar(Math.max(.01, t)), ease.back);
+      await anim(.9, t => rider.position.set(lerp(-.1, 2.9, t), lerp(2.34, .52, t), 0), t => t * t);
+      await anim(.45, (t, k) => rider.position.set(2.9 + t * .9, .52 + Math.sin(PI * k) * .5 - .27 * t, 0), ease.lin);
+      await anim(.25, t => rider.scale.setScalar(Math.max(.01, 1 - t))); rider.visible = false; rider.position.set(-.4, 2.32, 0);
+    } });
+  tgt('swing', 'swing', Models.swing, [.2, 0, -5.0], { r: [0, .45, 0],
+    init(it) { const { seats } = it.model.userData; it.tick = (dt, t) => seats.forEach((p, i) => { p.rotation.x = Math.sin(t * 1.6 + i * 2) * .1; }); },
+    async found(it) { const { seats } = it.model.userData; let amp = .95; sfx.swing(); it.tick = (dt, t) => { amp = Math.max(.12, amp - dt * .2); seats.forEach((p, i) => { p.rotation.x = Math.sin(t * 3 + i * PI) * amp; }); }; await wait(1500); } });
+  tgt('bench', 'bench', Models.bench, [-2.9, 0, 2.5], { precise: true, async found(it) { await hop(it.body, .35, .3, 2); } });
+  tgt('fountain', 'fountain', Models.fountain, [2.2, 0, -1.6], {
+    async found(it) { const { drops } = it.model.userData; drops.visible = true; sfx.water(); it.tick = (dt, t) => drops.children.forEach((d, i) => { const a = (i % 7) / 7 * PI * 2 + Math.floor(i / 7) * .45, u = (t * .8 + i / 7) % 1, r = u * 1.05; d.position.set(Math.cos(a) * r, 2.15 + Math.sin(PI * u) * .55 - u * 1.62, Math.sin(a) * r); d.scale.setScalar(.6 + u * .7); }); await wait(900); } });
+  // round 2: little friends
+  tgt('duck', 'duck', Models.duck, [3.3, .06, 2.5], { r: [0, .3, 0],
+    init(it) { it.tick = (dt, t) => { it.body.position.y = Math.sin(t * 2) * .02; it.body.rotation.z = Math.sin(t * 1.7) * .04; }; },
+    async found(it) { sfx.quack(); const p = it.root.position.clone(); await anim(2.2, (t, k) => { const a = k * PI * 2; it.root.position.set(p.x + Math.sin(a) * .9, p.y, p.z + (1 - Math.cos(a)) * .45); it.root.rotation.y = .3 - a; }, ease.io); it.root.position.copy(p); it.root.rotation.y = .3; } });
+  tgt('squirrel', 'squirrel', Models.squirrel, [4.3, 0, -3.5], { r: [0, -2.15, 0], s: 1.35,
+    init(it) { const { tail } = it.model.userData; it.tick = (dt, t) => { tail.rotation.z = Math.sin(t * 3) * .07; }; },
+    async found(it) { const { tail } = it.model.userData, slow = it.tick; sfx.tweet(); it.tick = (dt, t) => { tail.rotation.z = Math.sin(t * 16) * .22; }; await hop(it.body, .8, .36, 2); await anim(.5, t => { it.body.rotation.y = t * PI * 2; }); it.body.rotation.y = 0; it.tick = slow; } });
+  tgt('butterfly', 'butterfly', Models.butterfly, [.9, 1.7, 1.0], { s: 1.05,
+    init(it) { const { wings } = it.model.userData; it.sp = 9; it.tick = (dt, t) => { wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (.15 + Math.abs(Math.sin(t * it.sp)) * .95); }); it.body.position.set(Math.sin(t * 1.3) * .16, Math.sin(t * 2.2) * .12, 0); }; },
+    async found(it) { const p = it.root.position.clone(); it.sp = 20; sfx.shine(); await anim(2, (t, k) => { const a = k * PI * 2; it.root.position.set(p.x - Math.sin(a) * 1.1, p.y + (1 - Math.cos(a)) * .7, p.z + Math.sin(a * 2) * .3); it.root.rotation.y = -a; }, ease.io); it.root.position.copy(p); it.root.rotation.y = 0; it.sp = 9; } });
+  tgt('frog', 'frog', Models.frog, [2.3, .11, 3.6], { r: [0, -.35, 0], s: 1.15,
+    async found(it) { sfx.croak(); await anim(.25, t => { it.body.scale.set(1 + t * .15, 1 - t * .25, 1 + t * .15); }); it.body.scale.set(1, 1, 1); await hop(it.body, 1.4, .6, 1); sfx.splash(); await hop(it.body, .4, .3, 1); } });
+  // round 3: things that fly, float and taste good
+  const kite = tgt('kite', 'kite', Models.kite, [-4.0, 5.75, -3], { s: 1.25,
+    init(it) { const { body, tail } = it.model.userData, p = it.root.position.clone(); it.ox = it.oy = 0; it.tick = (dt, t) => { it.root.position.set(p.x + Math.sin(t * .7) * .25 + it.ox, p.y + Math.sin(t * .9) * .12 + it.oy, p.z); body.rotation.z = -.35 + Math.sin(t * 1.3) * .12; tail.rotation.z = Math.sin(t * 3) * .25; }; },
+    async found(it) { sfx.whoosh(); await anim(2.6, (t, k) => { const a = k * PI * 2; it.ox = Math.sin(a) * 1.5; it.oy = Math.sin(a * 2) * .55; }, ease.io); it.ox = it.oy = 0; } });
+  const lineG = new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), line = new T.Line(lineG, new T.LineBasicMaterial({ color: 0xffffff })); line.frustumCulled = false; S.add(line);
+  L.ticks.push(() => { const a = lineG.attributes.position, k = kite.root.position; a.setXYZ(0, k.x, k.y - .1, k.z); a.setXYZ(1, peg.position.x, .34, peg.position.z); a.needsUpdate = true; });
+  tgt('balloon', 'balloon', Models.balloon, [-1.88, .7, 2.5], {
+    init(it) { it.tick = (dt, t) => { it.body.rotation.z = Math.sin(t * 1.4) * .1; it.body.rotation.x = Math.sin(t * 1.1) * .06; }; },
+    async found(it) { const { b } = it.model.userData; sfx.pop(); await anim(1.5, (t, k) => { const q = Math.sin(PI * k); b.scale.setScalar(1 + q * .3); b.position.y = 1.5 + Math.abs(Math.sin(PI * k * 3)) * .12; }, ease.lin); b.scale.setScalar(1); } });
+  tgt('boat', 'boat', Models.boat, [5.7, .08, 3.5], { r: [0, .25, 0], s: 1.1,
+    init(it) { it.tick = (dt, t) => { it.body.rotation.z = Math.sin(t * 1.8) * .06; it.body.position.y = Math.sin(t * 1.5) * .02; }; },
+    async found(it) { const p = it.root.position; sfx.splash(); await pose(it.root, { p: [p.x - 1.7, p.y, p.z + .3] }, 1.3); await pose(it.root, { p: [p.x + 1.7, p.y, p.z - .3] }, 1.3); } });
+  tgt('icecream', 'ice cream', Models.cart, [7.3, 0, -1.0], { r: [0, -.4, 0],
+    async found(it) { const { ice } = it.model.userData; sfx.jingle(); await anim(1.6, (t, k) => { ice.rotation.y = t * PI * 4; ice.position.y = 2.8 + Math.abs(Math.sin(k * PI * 3)) * .3; }); ice.position.y = 2.8; } });
+  // round 4: old friends from the street
+  tgt('tree', 'tree', Models.tree, [5.0, 0, -5.3], {
+    async found(it) { const { crown, apples } = it.model.userData, a = apples[1], y0 = a.position.y; await anim(.9, (t, k) => { crown.rotation.z = Math.sin(k * PI * 4) * .12 * (1 - k); }, ease.lin); await anim(.7, t => { const b = t < .7 ? t / .7 : 1 - Math.abs(Math.sin((t - .7) / .3 * PI)) * .12; a.position.y = lerp(y0, -2.95, b * b); a.position.z = 1.38 + t * .7; }, ease.lin); } });
+  tgt('flower', 'flower', Models.flower, [-.3, 0, 3.7], { s: 1.25,
+    init(it) { it.model.userData.head.scale.setScalar(.45); },
+    async found(it) { const { head } = it.model.userData; sfx.pop(); await anim(.7, t => head.scale.setScalar(lerp(.45, 1, t)), ease.back); await hop(it.body, .25, .3, 2); } });
+  tgt('bird', 'bird', Models.bird, [-3.5, 1.32, 2.22], { r: [0, -.5, 0], s: 1.15,
+    async found(it) { const { wings } = it.model.userData; sfx.tweet(); it.tick = (dt, t) => wings.forEach((w, i) => { w.rotation.x = (i ? 1 : -1) * (.6 + Math.sin(t * 30) * .7); }); const p = it.root.position.clone(); await anim(1.7, (t, k) => { const a = k * PI * 2; it.root.position.set(p.x + Math.sin(a) * 1.5, p.y + (1 - Math.cos(a)) * .9, p.z + Math.sin(a * 2) * .3); }, ease.io); it.root.position.copy(p); it.tick = null; wings.forEach(w => { w.rotation.x = 0; }); } });
+
+  L.homeSign = tgt('homesign', 'house', Models.homesign, [-5.4, 0, .6], { active: false, s: 1.3 }); L.homeSign.root.scale.setScalar(.001);
+  L.rounds = [['slide', 'swing', 'bench', 'fountain'], ['duck', 'squirrel', 'butterfly', 'frog'], ['kite', 'balloon', 'boat', 'icecream'], ['tree', 'flower', 'bird']];
+  L.bg = 'sunny';
+  return L;
+}
+
+/* ---------- level 4: the kitchen ---------- */
+function buildKitchen() {
+  const L = newLevel('kitchen', { look: [0, 1.35, 0], pos: [0, 5.0, 13.6], fitZ: 3, fitHalf: 6.5 }, 10);
+  const S = L.scene, W = 13, D = 8.4, H = 5.7, cz = -3.56, cx = .75, cw = 9.9, TOP = 1.565, TY = 1.3;
+  const floor = at(box(W, .3, D, 0xffffff, { map: TX.tiles, roughness: .32 }), 0, -.15, 0); floor.castShadow = false; S.add(floor);
+  const wall = rx => ({ map: wallTex(rx, '#ffc7a8', '#ffd3b8'), roughness: .95 });
+  S.add(at(box(W + .6, H, .3, 0xffffff, wall(10)), 0, H / 2, -D / 2 - .15), at(box(.3, H, D, 0xf1e2da, wall(6.4)), -W / 2 - .15, H / 2, 0), at(box(.3, H, D, 0xf1e2da, wall(6.4)), W / 2 + .15, H / 2, 0));
+  S.add(at(box(W, .28, .08, C.white), 0, .14, -D / 2 + .04), at(box(.08, .28, D, C.white), -W / 2 + .04, .14, 0), at(box(.08, .28, D, C.white), W / 2 - .04, .14, 0));
+  S.add(at(box(W + .6, .22, .4, C.white), 0, H + .1, -D / 2 - .15), at(box(.4, .22, D, C.white), -W / 2 - .15, H + .1, 0), at(box(.4, .22, D, C.white), W / 2 + .15, H + .1, 0));
+  const ao = (w, h, p, r) => { const m = flat(TX.shade, w, h, { transparent: true, depthWrite: false, toneMapped: false }); m.position.set(...p); m.rotation.set(...r); m.renderOrder = 1; S.add(m); };
+  ao(D, 1.2, [-W / 2 + .7, .008, 0], [-PI / 2, 0, -PI / 2]); ao(D, 1.2, [W / 2 - .7, .008, 0], [-PI / 2, 0, PI / 2]);
+  ao(H, 1, [-W / 2 + .5, H / 2, -D / 2 + .1], [0, 0, -PI / 2]); ao(H, 1, [W / 2 - .5, H / 2, -D / 2 + .1], [0, 0, PI / 2]); ao(cw, 1.1, [cx, .008, cz + 1.15], [-PI / 2, 0, PI]);
+  // counter run with cupboards, tiled splashback and wall cabinets
+  const CB = 0x45aed6, CD = 0x63c2e6, GOLD = { metalness: 1, roughness: .25 };
+  S.add(at(rbox(cw, 1.36, 1.2, .05, CB, PL), cx, .78, cz), at(box(cw - .1, .12, 1.1, 0x2d3f55), cx, .06, cz), at(rbox(cw + .14, .13, 1.34, .05, 0xfff4e2, WD), cx, 1.5, cz + .02));
+  for (let i = 0; i < 10; i++) { const x = cx - cw / 2 + .52 + i * .985; if (x > 3.35 && x < 5.05) continue; S.add(at(rbox(.88, 1.02, .06, .04, CD, PL), x, .8, cz + .61), at(sph(.05, 0xffc94a, GOLD), x + (i % 2 ? -.3 : .3), 1.12, cz + .66)); }
+  S.add(at(box(cw, .7, .04, 0xffffff, { map: TX.wtile, roughness: .25 }), cx, 1.93, -D / 2 + .03));
+  S.add(at(rbox(2.7, 1.25, .62, .05, CB, PL), -3.0, 3.35, -3.88)); [-.66, .66].forEach(x => S.add(at(rbox(1.24, 1.08, .05, .04, CD, PL), -3.0 + x, 3.35, -3.55), at(sph(.05, 0xffc94a, GOLD), -3.0 + x * .25, 3.0, -3.5)));
+  const mat = at(rbox(5.6, .04, 3.3, .02, 0x8fd3e8, FB), -.4, .02, 1.0); mat.castShadow = false; S.add(mat);
+  const jar = (x, c) => S.add(at(cyl(.2, .2, .42, c, { roughness: .15 }), x, 3.41, -3.75), at(cyl(.21, .21, .08, C.wood, WD), x, 3.66, -3.75)); jar(5.45, 0xff9f1c);
+
+  const tgt = (id, word, build, p, o) => L.add(Object.assign({ id, word, art: /^[aeiou]/.test(word) ? 'an' : 'a', build, p }, o));
+  const serve = async (it, p, r) => { await pose(it.root, { p, r: r || [0, 0, 0] }, .9, 1.4); sfx.pop(); await hop(it.body, .14, .2); };
+  // things that stay where they are
+  tgt('window', 'window', Models.window, [.9, 3.45, -4.16], { precise: true });
+  tgt('oven', 'oven', Models.oven, [4.2, 0, cz], { precise: true });
+  tgt('sink', 'sink', Models.sink, [-1.9, 0, cz], { precise: true });
+  tgt('shelf', 'shelf', Models.shelf, [4.3, 3.2, -3.8], { precise: true });
+  const clock = tgt('clock', 'clock', Models.clock, [5.1, 4.6, -4.1]);
+  L.ticks.push(dt => { const { hh, mh } = clock.model.userData; mh.rotation.z -= dt * .35; hh.rotation.z -= dt * .03; });
+  tgt('pot', 'pot', Models.pot, [4.55, 1.61, cz - .15]);
+  tgt('kettle', 'kettle', Models.kettle, [-3.75, TOP, cz + .1], { r: [0, -.5, 0] });
+  tgt('bowl', 'bowl', Models.bowl, [5.5, TOP, cz + .15]);
+  tgt('stool', 'stool', Models.stool, [3.6, 0, .9]);
+  tgt('fork', 'fork', Models.fork, [-.75, TY + .03, 1.6], { s: 1.2, r: [0, PI, 0] });
+
+  // round 1: the big things
+  tgt('fridge', 'fridge', Models.fridge, [-5.3, 0, -3.4], { precise: true,
+    init(it) { const g = glowSprite(0xcfefff, 3, 0); g.position.set(0, 1.4, 1.1); it.model.add(g); it.model.userData.glow = g; },
+    async found(it) { const { door, inner, glow } = it.model.userData; sfx.fridge(); await anim(.8, t => { door.rotation.y = -1.85 * t; inner.material.emissiveIntensity = .15 + t * .75; glow.material.opacity = t * .22; }, ease.out); } });
+  tgt('table', 'table', Models.ktable, [-.4, 0, 1.0], { precise: true,
+    async found(it) { const { cloth } = it.model.userData; sfx.whoosh(); await anim(.7, t => cloth.scale.set(Math.max(.001, t), 1, Math.max(.001, t)), ease.back); await hop(it.body, .12, .25); } });
+  tgt('cake', 'cake', Models.cake, [.9, TOP, cz + .1], {
+    async found(it) { const { flames } = it.model.userData; flames.forEach(f => { f.visible = true; }); sfx.chime(); it.tick = (dt, t) => flames.forEach((f, i) => { f.material.emissiveIntensity = 1.4 + Math.sin(t * 17 + i * 2) * .5; f.scale.set(1, 1.6 + Math.sin(t * 13 + i) * .25, 1); }); await wait(500); await serve(it, [-.3, TY, .5]); } });
+  tgt('milk', 'milk', Models.milk, [-.5, TOP, cz + .2], { art: '', s: 1.15, async found(it) { await anim(.5, (t, k) => { it.body.rotation.z = Math.sin(k * PI * 4) * .18 * (1 - k); }, ease.lin); await serve(it, [-2.1, TY, .35], [0, .3, 0]); } });
+  // round 2: food
+  tgt('apple', 'apple', Models.apple, [2.0, 0, 2.7], { async found(it) { await hop(it.body, .5, .3, 2); await serve(it, [-1.45, TY, 1.1]); } });
+  tgt('banana', 'banana', Models.banana, [3.6, .86, .78], { r: [0, .4, 0], async found(it) { await serve(it, [-2.0, TY, 1.4], [0, 1.2, 0]); } });
+  tgt('bread', 'bread', Models.bread, [2.75, TOP, cz + .15], { art: '', async found(it) { await serve(it, [1.15, TY, .4], [0, -.15, 0]); } });
+  tgt('egg', 'egg', Models.egg, [4.55, 3.2, -3.72], { s: 1.25, async found(it) { await hop(it.body, .3, .25, 2); await serve(it, [1.55, TY, 1.5]); } });
+  // round 3: more food, and things to eat it with
+  tgt('cheese', 'cheese', Models.cheese, [-5.3, 3.7, -3.5], { art: '', r: [0, .5, 0], async found(it) { anim(.9, t => { it.baseS = lerp(1, .72, t); }); await serve(it, [.8, TY, 1.15], [0, 2.2, 0]); } });
+  tgt('carrot', 'carrot', Models.carrot, [-4.0, 0, -.7], { r: [0, .6, 0], s: 1.35, async found(it) { await serve(it, [-.1, TY + .05, 1.52], [0, .3, 0]); } });
+  tgt('plate', 'plate', Models.plate, [3.45, 3.64, -3.92], { r: [1.25, 0, 0], async found(it) { await serve(it, [-.1, TY + .005, 1.55]); } });
+  tgt('spoon', 'spoon', Models.spoon, [2.5, 0, -1.4], { r: [0, .9, 0], s: 1.25, async found(it) { await anim(.5, t => { it.body.rotation.y = t * PI * 2; }); it.body.rotation.y = 0; await serve(it, [.6, TY + .03, 1.6], [0, PI, 0]); } });
+  // round 4: old friends from Kiki's room
+  tgt('cup', 'cup', Models.cup, [-3.0, TOP, cz + .25], { s: 1.05,
+    async found(it) { const { steam } = it.model.userData; await serve(it, [-1.3, TY, .45]); steam.visible = true; it.tick = (dt, t) => steam.children.forEach((k, i) => { const u = (t * .5 + i / 3) % 1; k.position.set(Math.sin(u * 6 + i * 2) * .08, .55 + u * .7, 0); k.scale.setScalar(.6 + u * .9); k.material.opacity = .7 * (1 - u); }); } });
+  tgt('chair', 'chair', Models.chair, [-3.5, .47, 2.5], { r: [0, .4, PI / 2],
+    async found(it) { await pose(it.root, { p: [-3.5, 0, 2.5], r: [0, .4, 0] }, .5, .5, ease.out); await pose(it.root, { p: [-3.35, 0, 1.0], r: [0, PI / 2, 0] }, .8, .3); } });
+  tgt('cat', 'cat', Models.cat, [4.5, 0, 2.2], { r: [0, -.25, 0],
+    async found(it) { const { head, eyes, tail, body } = it.model.userData; sfx.meow(); eyes.forEach(e => anim(.2, t => { e.scale.y = lerp(.15, 1.15, t); })); await Promise.all([anim(.5, t => { head.position.y = lerp(.4, .62, t); head.rotation.y = lerp(-.5, -.9, t); }, ease.back), anim(.9, (t, k) => { const q = Math.sin(PI * k); body.scale.set(1.35 + q * .3, .72 - q * .1, .9); }, ease.lin)]); it.tick = (dt, t) => { tail.rotation.y = Math.sin(t * 4) * .35; }; } });
+
+  L.rounds = [['fridge', 'table', 'cake', 'milk'], ['apple', 'banana', 'bread', 'egg'], ['cheese', 'carrot', 'plate', 'spoon'], ['cup', 'chair', 'cat']];
+  L.bg = 'kitchen';
+  return L;
+}
+
+/* ---------- renderer, cameras ---------- */
+const app = $('#app'), stage = $('#stage');
+const EXPO = 1.0;
+const renderer = new T.WebGLRenderer({ canvas: stage, antialias: true, alpha: true });
+renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = EXPO; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.setClearColor(0x000000, 0);
+const ENV = makeEnv(renderer);
+const cam = new T.PerspectiveCamera(38, 1, .5, 400);
+const camNow = { pos: new T.Vector3(0, 5, 14), look: new T.Vector3(0, 1.4, 0) }, camGoal = { pos: new T.Vector3(), look: new T.Vector3() };
+let camOverride = null, mouse = { x: 0, y: 0 }, par = { x: 0, y: 0 }, VW = 1, VH = 1;
+function camHome(L) {
+  const c = L.cam, asp = VW / VH, tanH = Math.tan(19 * PI / 180) * asp, zNeed = c.fitZ + c.fitHalf / tanH, k = Math.max(1, zNeed / c.pos[2]);
+  const look = new T.Vector3(...c.look).add(new T.Vector3(...(L.lookAdd || [0, 0, 0]))), base = new T.Vector3(...c.pos);
+  return { pos: look.clone().add(base.sub(new T.Vector3(...c.look)).multiplyScalar(k)), look };
+}
+function resize() {
+  VW = app.clientWidth; VH = app.clientHeight; const dpr = Math.min(window.devicePixelRatio || 1, quality < 2 ? 1 : 2);
+  renderer.setPixelRatio(dpr); renderer.setSize(VW, VH, false); cam.aspect = VW / VH; cam.updateProjectionMatrix();
+  fxc.width = VW * dpr; fxc.height = VH * dpr; fxx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// Kiki has its own little canvas so it can sit on top of the HUD and the start screen
+const kcanvas = $('#kiki');
+const krend = new T.WebGLRenderer({ canvas: kcanvas, antialias: true, alpha: true }); krend.setClearColor(0, 0);
+const kscene = new T.Scene(), kcam = new T.OrthographicCamera(-.5, .5, .5, -.5, -5, 5);
+/* Kiki is played from short video clips. Each file holds the picture in its top half and the transparency
+   mask in its bottom half. Clips that are not recorded yet fall back to the idle clip moved by code. */
+const KCLIPS = /*KCLIPS*/{ idle: { loop: true }, talk: { loop: true }, talkout: {}, cheer: {}, cheer2: {}, hello: {}, oops: {}, dance: { loop: true }, dance2: {} }/*END*/;
+const kiki = { glasses: { visible: false }, clips: {}, cur: null, next: null, mix: 0, shot: 0 };
+const kgeo = new T.PlaneGeometry(1, 1), kroot = new T.Group(); kscene.add(kroot);
+const kmat = map => new T.ShaderMaterial({ transparent: true, depthTest: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor, uniforms: { map: { value: map }, opacity: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'uniform sampler2D map; uniform float opacity; varying vec2 vUv; void main(){ vec3 c = texture2D(map, vec2(vUv.x, .501 + vUv.y * .498)).rgb; float a = texture2D(map, vec2(vUv.x, .001 + vUv.y * .498)).g; a = smoothstep(.04, .96, a) * opacity; gl_FragColor = vec4(c * a, a); }' });
+{ // a still picture stands in until the first clip can play (or if video is not available at all)
+  const still = new T.TextureLoader().load('video/kiki-poster.png'); still.minFilter = still.magFilter = T.LinearFilter; still.generateMipmaps = false;
+  for (const name in KCLIPS) {
+    const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.loop = !!KCLIPS[name].loop; v.preload = 'auto';
+    for (const [ext, type] of [['mp4', 'video/mp4'], ['webm', 'video/webm']]) { const so = document.createElement('source'); so.src = `video/kiki-${name}.${ext}`; so.type = type; v.appendChild(so); }
+    const tex = new T.VideoTexture(v); tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false;
+    const mesh = new T.Mesh(kgeo, kmat(name === 'idle' ? still : tex)); mesh.visible = false; kroot.add(mesh);
+    const c = kiki.clips[name] = { name, v, tex, mesh, loop: v.loop, ready: false };
+    v.addEventListener('playing', () => { if (!c.ready) { c.ready = true; mesh.material.uniforms.map.value = tex; } });
+  }
+  kiki.cur = kiki.clips.idle; kiki.cur.mesh.visible = true; kiki.cur.mesh.material.uniforms.opacity.value = 1;
+  const kick = () => { const p = kiki.cur.v.play(); if (p && p.catch) p.catch(() => {}); };
+  kick(); addEventListener('pointerdown', kick, { once: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+}
+/* Switching clips. Every action clip starts and ends in the resting pose, so one clip is dissolved into the
+   next while both show almost the same picture. The two are added together with weights that sum to one. */
+function kPlay(name, restart) {
+  const c = kiki.clips[name]; if (!c || c === kiki.next || (c === kiki.cur && !kiki.next)) return !!c;
+  const off = x => { x.mesh.visible = false; x.mesh.material.uniforms.opacity.value = 0; if (x !== kiki.clips.idle) x.v.pause(); };
+  if (kiki.next) { if (kiki.mix > .5) { off(kiki.cur); kiki.cur = kiki.next; } else off(kiki.next); kiki.next = null; kiki.cur.mesh.material.uniforms.opacity.value = 1; }
+  if (c === kiki.cur) return true;
+  kiki.next = c; kiki.mix = 0; c.mesh.visible = true; c.mesh.material.uniforms.opacity.value = 0;
+  if (restart || !c.loop) { try { c.v.currentTime = 0; } catch (e) {} } const p = c.v.play(); if (p && p.catch) p.catch(() => {}); return true;
+}
+const kS = { talkUntil: 0, flap: 0, flip: 0, tilt: 0, dance: 0, size: 0, was: { flap: 0, flip: 0, tilt: 0, dance: 0 } };
+function updateKiki(dt, t) {
+  const s = kcanvas.clientWidth; if (s && s !== kS.size) { kS.size = s; krend.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); krend.setSize(s, s, false); }
+  const talking = performance.now() < kS.talkUntil + 260, W = kS.was, C = kiki.clips, on = c => c && (kiki.cur === c || kiki.next === c);
+  // the game sets kS.flap / flip / tilt / dance; a rise in one of them starts the matching clip
+  let act = null;
+  if (kS.tilt > W.tilt) act = 'oops'; else if (kS.dance > W.dance) act = 'dance2'; else if (kS.flip > W.flip) act = 'cheer2'; else if (kS.flap > W.flap && kS.flap >= .9) act = kS.flap >= 1 ? 'hello' : 'cheer';
+  if (act && C[act]) { kPlay(act, true); kiki.shot = act; }
+  kS.flap = Math.max(0, kS.flap - dt); kS.dance = Math.max(0, kS.dance - dt); kS.tilt = Math.max(0, kS.tilt - dt); kS.flip = Math.max(0, kS.flip - dt);
+  W.flap = kS.flap; W.flip = kS.flip; W.tilt = kS.tilt; W.dance = kS.dance;
+  if (kiki.shot) { const c = C[kiki.shot]; if (!on(c) || c.v.ended || (c.v.duration && c.v.currentTime > c.v.duration - .05) || (kiki.shot === 'talkout' && talking)) kiki.shot = 0; }
+  if (!kiki.shot) {
+    if (talking && C.talk) kPlay('talk', true);
+    else if (on(C.talk) && C.talkout) { kPlay('talkout', true); kiki.shot = 'talkout'; }     // lower the wings before resting
+    else kPlay(G.state === 'menu' && C.dance ? 'dance' : 'idle', true);                       // Kiki dances on the start screen
+  }
+  if (kiki.next) {
+    kiki.mix = Math.min(1, kiki.mix + dt / .2); const e = kiki.mix * kiki.mix * (3 - 2 * kiki.mix);
+    kiki.cur.mesh.material.uniforms.opacity.value = 1 - e; kiki.next.mesh.material.uniforms.opacity.value = e;
+    if (kiki.mix >= 1) { const old = kiki.cur; old.mesh.visible = false; if (old !== C.idle) old.v.pause(); kiki.cur = kiki.next; kiki.next = null; }
+  }
+  // movement added by code for the actions that have no clip of their own yet
+  const has = n => !!C[n], busy = !!kiki.shot, hop = (!busy && kS.flap > 0 ? Math.abs(Math.sin(t * 11)) * .04 : 0) + (!has('talk') && talking ? Math.abs(Math.sin(t * 7.5)) * .012 : 0);
+  const lean = (!has('oops') && kS.tilt > 0 ? -.16 + Math.sin(t * 20) * .03 : 0) + (!has('talk') && talking ? Math.sin(t * 5) * .025 : 0);
+  kroot.rotation.z = lerp(kroot.rotation.z, lean, .25); kroot.position.set(-kroot.rotation.z * .3, hop, 0);
+  const sq = 1 + (hop > 0 ? Math.sin(t * 22) * .012 : 0); kroot.scale.set(1 / sq, sq, 1);
+  krend.render(kscene, kcam);
+}
+
+
+/* ---------- 2D sparkle layer ---------- */
+const fxc = $('#fx'), fxx = fxc.getContext('2d');
+const FXC = ['#ffd23f', '#ff5a4f', '#39b6f5', '#43c463', '#8a5cf6', '#ff6fa8', '#ffffff'];
+const fx = {
+  p: [],
+  burst(x, y, n = 14, pow = 1) { for (let i = 0; i < n; i++) { const a = rnd(0, PI * 2), v = rnd(120, 420) * pow; this.p.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, r: rnd(7, 15), rot: rnd(0, 6), vr: rnd(-6, 6), life: rnd(.6, 1.1), t: 0, c: pick(FXC), star: true }); } },
+  confetti(n = 110) { for (let i = 0; i < n; i++) this.p.push({ x: rnd(0, VW), y: rnd(-VH * .4, -10), vx: rnd(-60, 60), vy: rnd(160, 420), r: rnd(5, 10), rot: rnd(0, 6), vr: rnd(-9, 9), life: rnd(2.2, 3.4), t: 0, c: pick(FXC), star: Math.random() < .25, fall: true }); },
+  step(dt) {
+    fxx.clearRect(0, 0, VW, VH);
+    this.p = this.p.filter(q => {
+      q.t += dt; if (q.t > q.life) return false;
+      q.vy += (q.fall ? 120 : 760) * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+      const a = Math.min(1, (q.life - q.t) * 3); fxx.save(); fxx.globalAlpha = a; fxx.translate(q.x, q.y); fxx.rotate(q.rot); fxx.fillStyle = q.c;
+      if (q.star) { fxx.beginPath(); for (let i = 0; i < 10; i++) { const an = -PI / 2 + i * PI / 5, r = i % 2 ? q.r * .48 : q.r; fxx.lineTo(Math.cos(an) * r, Math.sin(an) * r); } fxx.closePath(); fxx.fill(); }
+      else fxx.fillRect(-q.r, -q.r * .45, q.r * 2, q.r * .9);
+      fxx.restore(); return true;
+    });
+  },
+};
+function popScore(x, y, text, gold) { const d = document.createElement('div'); d.className = 'pop-score' + (gold ? ' gold' : ''); d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; app.appendChild(d); d.addEventListener('animationend', () => d.remove()); setTimeout(() => d.remove(), 1500); }
+const _v = new T.Vector3();
+function screenOf(it) { it.root.updateMatrixWorld(true); _v.copy(it.ctr); it.body.localToWorld(_v); _v.project(cam); return { x: (_v.x * .5 + .5) * VW, y: (-_v.y * .5 + .5) * VH }; }
+
+/* ---------- sound ---------- */
+let AC = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume(); return AC; }
+function tone(f, t0, d, o = {}) {
+  const a = ac(); if (!a || G.muted) return; const os = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0, v = o.v || .16;
+  os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  os.connect(g); g.connect(a.destination); os.start(t); os.stop(t + d + .05);
+}
+function noise(t0, d, o = {}) {
+  const a = ac(); if (!a || G.muted) return; const n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + t0; src.buffer = buf;
+  f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + d); f.Q.value = o.q || 1;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.v || .15, t + Math.min(.05, d * .3)); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  src.connect(f); f.connect(g); g.connect(a.destination); src.start(t);
+}
+const sfx = {
+  ok() { [784, 1047, 1319].forEach((f, i) => tone(f, i * .08, .2, { type: 'triangle', v: .2 })); },
+  no() { tone(330, 0, .16, { to: 262, v: .14 }); tone(262, .14, .22, { to: 208, v: .14 }); },
+  pop() { tone(420, 0, .1, { to: 900, v: .16 }); },
+  streak() { [659, 784, 988, 1319, 1568].forEach((f, i) => tone(f, i * .07, .22, { type: 'triangle', v: .18 })); },
+  fanfare() { [[523, 0], [659, .13], [784, .26], [1047, .39], [784, .56], [1047, .68]].forEach(([f, t]) => { tone(f, t, .3, { type: 'triangle', v: .2 }); tone(f / 2, t, .3, { type: 'square', v: .04 }); }); },
+  whoosh() { noise(0, .7, { f: 300, to: 2600, q: .8, v: .16 }); },
+  beep() { tone(466, 0, .16, { type: 'square', v: .06 }); tone(466, .22, .28, { type: 'square', v: .06 }); },
+  honk() { tone(233, 0, .2, { type: 'square', v: .06 }); tone(196, .25, .4, { type: 'square', v: .06 }); },
+  meow() { tone(620, 0, .5, { type: 'sawtooth', to: 420, v: .05 }); tone(930, 0, .5, { to: 630, v: .06 }); },
+  woof() { [0, .28].forEach(t => { tone(260, t, .14, { type: 'sawtooth', to: 130, v: .09 }); noise(t, .12, { f: 700, q: 1.5, v: .08 }); }); },
+  tweet() { [0, .16, .32].forEach(t => tone(2300, t, .1, { to: 3300, v: .09 })); },
+  choo() { [0, .22, .44, .66].forEach(t => noise(t, .16, { f: 900, q: .7, v: .12 })); tone(880, .1, .35, { type: 'triangle', v: .06 }); tone(1100, .1, .35, { type: 'triangle', v: .05 }); },
+  bell() { [0, .22].forEach(t => { tone(1760, t, .5, { type: 'triangle', v: .12 }); tone(2640, t, .35, { v: .05 }); }); },
+  tick() { [0, .22, .44, .66].forEach((t, i) => tone(i % 2 ? 900 : 1300, t, .05, { type: 'square', v: .06 })); },
+  rain() { noise(0, 1.6, { type: 'highpass', f: 2600, v: .07 }); },
+  shine() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i * .09, .5, { v: .09 })); },
+  chime() { [2093, 1568, 1976, 1319].forEach((f, i) => tone(f, i * .12, .6, { v: .08 })); },
+  slide() { tone(420, 0, .9, { to: 1500, v: .1 }); tone(900, .95, .3, { to: 500, v: .08 }); },
+  swing() { [0, .5, 1].forEach(t => noise(t, .4, { f: 500, to: 1600, q: 1.2, v: .07 })); },
+  water() { noise(0, 1.8, { type: 'highpass', f: 1800, v: .08 }); [1400, 1900, 1650].forEach((f, i) => tone(f, .2 + i * .25, .12, { to: f * 1.4, v: .04 })); },
+  fridge() { tone(90, 0, .9, { type: 'sawtooth', v: .04 }); tone(660, .05, .12, { to: 990, v: .1 }); },
+  splash() { noise(0, .35, { f: 1400, to: 500, q: .8, v: .14 }); },
+  quack() { [0, .22, .44].forEach(t => { tone(540, t, .16, { type: 'sawtooth', to: 380, v: .07 }); tone(1080, t, .16, { type: 'square', to: 760, v: .025 }); }); },
+  croak() { [0, .34].forEach(t => { tone(150, t, .26, { type: 'square', to: 95, v: .08 }); tone(300, t, .26, { type: 'sawtooth', to: 190, v: .03 }); }); },
+  jingle() { [[1319, 0], [1568, .14], [1760, .28], [1568, .42], [2093, .56], [1760, .76], [2093, .9]].forEach(([f, t]) => tone(f, t, .28, { type: 'triangle', v: .12 })); },
+};
+
+/* ---------- Kiki's voice ---------- */
+const SP = 'speechSynthesis' in window ? window.speechSynthesis : null;
+let voice = null, sayId = 0, lastU = null;
+function loadVoice() {
+  if (!SP) return; const en = SP.getVoices().filter(v => /^en/i.test(v.lang)); if (!en.length) return;
+  for (const p of [/Samantha/i, /Google US English/i, /Aria|Jenny|Ana\b/i, /Zira|Karen|Moira|Tessa/i]) { const v = en.find(v => p.test(v.name)); if (v) { voice = v; return; } }
+  voice = en.find(v => /en[-_]US/i.test(v.lang)) || en[0];
+}
+if (SP) { loadVoice(); try { SP.addEventListener('voiceschanged', loadVoice); } catch (e) { SP.onvoiceschanged = loadVoice; } }
+const bubbleEl = $('#bubble');
+function bubble(html) { bubbleEl.innerHTML = html; bubbleEl.hidden = false; bubbleEl.classList.remove('pop'); void bubbleEl.offsetWidth; bubbleEl.classList.add('pop'); }
+const mark = (text, word) => word ? text.replace(new RegExp('\\b' + word + '\\b', 'i'), m => '<b>' + m + '</b>') : text;
+/* Kiki speaks with recorded clips where they exist and with the browser's voice for everything else */
+const CLIPS = new Set(/*CLIPS*/["find_ball", "find_bed", "find_book", "find_box", "find_cat", "find_chair", "find_clock", "find_cup", "find_doll", "find_lamp", "find_teddy_bear", "find_train", "hi", "its_ball", "its_bed", "its_book", "its_box", "its_cat", "its_chair", "its_clock", "its_cup", "its_doll", "its_lamp", "its_teddy_bear", "its_train", "kitchen_done_1", "kitchen_done_2", "kitchen_intro_1", "kitchen_intro_2", "look_ball", "look_bed", "look_book", "look_box", "look_cat", "look_chair", "look_clock", "look_cup", "look_doll", "look_lamp", "look_teddy_bear", "look_train", "oops_1", "oops_2", "oops_3", "park_done", "park_home", "park_intro_1", "park_intro_2", "praise_1", "praise_2", "praise_3", "praise_4", "praise_5", "praise_6", "review", "room_done", "room_door", "room_intro", "round_done", "show_ball", "show_bed", "show_book", "show_box", "show_cat", "show_chair", "show_clock", "show_cup", "show_doll", "show_lamp", "show_teddy_bear", "show_train", "streak_3", "streak_5", "street_bus", "street_done", "street_intro", "street_weather", "thats_ball", "thats_bed", "thats_book", "thats_box", "thats_cat", "thats_chair", "thats_clock", "thats_cup", "thats_doll", "thats_lamp", "thats_teddy_bear", "thats_train", "the_ball", "the_bed", "the_book", "the_box", "the_cat", "the_chair", "the_clock", "the_cup", "the_doll", "the_lamp", "the_teddy_bear", "the_train", "where_ball", "where_bed", "where_book", "where_box", "where_cat", "where_chair", "where_clock", "where_cup", "where_doll", "where_lamp", "where_teddy_bear", "where_train"]/*END*/);
+const FIXED = { "Hi! I'm Kiki!": 'hi', 'Oh no, what a mess! Help me find my things!': 'room_intro', 'Great job! My room is clean!': 'room_done', "Now let's go outside! Open the door!": 'room_door',
+  "Wow! Look! It's a big street! Let's play!": 'street_intro', "Now let's play with the weather!": 'street_weather', "Hooray! You're a star!": 'street_done', 'Next stop — the park! Get on the bus!': 'street_bus',
+  "Here we are! It's the park!": 'park_intro_1', "Let's find new friends!": 'park_intro_2', 'Great job!': 'praise_2', "I'm hungry! Let's go home! Find the house!": 'park_home',
+  "Mmm, I'm hungry!": 'kitchen_intro_1', 'Help me find the food!': 'kitchen_intro_2', 'Yummy! The table is ready!': 'kitchen_done_1', 'Thank you, my friend!': 'kitchen_done_2',
+  "Good! Let's find more!": 'round_done', 'Do you remember these?': 'review', 'Three in a row! Super!': 'streak_3', "Five in a row! You're a star!": 'streak_5' };
+const slug = w => w.replace(/ /g, '_'), clipBuf = new Map(), vlog = [];
+let voiceSrc = null;
+function loadClip(name) {
+  if (!clipBuf.has(name)) clipBuf.set(name, fetch(`audio/${name}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => { const a = ac(); a ? a.decodeAudioData(b, res, rej) : rej(); })).catch(() => null));
+  return clipBuf.get(name);
+}
+function preloadVoice(L) {      // the clips this location can need; everything else is dropped to keep memory small
+  if (!AC) return; const words = L.list.map(it => '_' + slug(it.def.adj || it.def.word)).concat(L.list.filter(it => it.def.adj).map(it => '_' + it.def.word)), fixed = new Set(Object.values(FIXED));
+  const need = [...CLIPS].filter(n => fixed.has(n) || /^(praise|oops)_/.test(n) || words.some(w => n.endsWith(w)));
+  for (const k of [...clipBuf.keys()]) if (!need.includes(k)) clipBuf.delete(k);
+  need.forEach(loadClip);
+}
+function stopVoice() { const v = voiceSrc; voiceSrc = null; if (v) { try { v.stop(); } catch (e) {} } try { SP && SP.cancel(); } catch (e) {} }
+async function playClip(name, id) {
+  const buf = await loadClip(name), a = ac(); if (!buf || !a) return false; if (id !== sayId) return true;
+  await new Promise(res => { const src = a.createBufferSource(), g = a.createGain(); g.gain.value = 1.1; src.buffer = buf; src.connect(g); g.connect(a.destination); src.onended = res; voiceSrc = src; kS.talkUntil = performance.now() + buf.duration * 1000; src.start(); setTimeout(res, buf.duration * 1000 + 700); });
+  if (id === sayId) await new Promise(r => setTimeout(r, 110));       // a short breath between clips
+  return true;
+}
+function speakTTS(text, id) {
+  const est = 450 + text.length * 72, t0 = performance.now(); kS.talkUntil = t0 + est;
+  return new Promise(res => {
+    let done = false, started = false;
+    const fin = () => { if (done) return; done = true; if (id === sayId) kS.talkUntil = Math.min(kS.talkUntil, performance.now() + 150); res(); };
+    // the voice ended or is not available: either way never go faster than a child can follow
+    const soft = () => { if (id !== sayId) return fin(); const left = t0 + est * .8 - performance.now(); left > 0 ? setTimeout(fin, left) : fin(); };
+    if (G.muted || !SP) { setTimeout(fin, est * .85); return; }
+    const u = new SpeechSynthesisUtterance(text); lastU = u; u.lang = 'en-US'; u.rate = .86; u.pitch = 1.3; if (voice) u.voice = voice;
+    u.onstart = () => { started = true; if (id === sayId) kS.talkUntil = performance.now() + est * 2.4 + 800; };
+    u.onend = soft; u.onerror = soft;
+    setTimeout(() => { if (id !== sayId) return fin(); try { SP.speak(u); } catch (e) { soft(); } }, 50);
+    setTimeout(() => { if (!started) soft(); }, 900);
+    setTimeout(fin, est * 2.4 + 2500);
+  });
+}
+async function say(text, html, parts) {
+  const g = gen, id = ++sayId; bubble(html || text); stopVoice();
+  for (const p of parts || [{ clip: FIXED[text], text }]) {
+    if (id !== sayId) break;
+    if (!G.muted && p.clip && CLIPS.has(p.clip) && await playClip(p.clip, id)) { vlog.push(p.clip); continue; }
+    if (id !== sayId) break;
+    vlog.push('tts:' + p.text); await speakTTS(p.text, id);
+  }
+  if (g !== gen) await new Promise(() => {});     // this run was abandoned (restart or menu): never continue it
+}
+
+/* ---------- game ---------- */
+const G = { level: null, room: null, street: null, park: null, kitchen: null, state: 'menu', target: null, wrongs: 0, mistakes: 0, hint: 0, idleAt: 0, reprompted: false,
+  score: 0, streak: 0, mult: 1, found: 0, stars: [], muted: false, onFound: null, onDoor: null, hover: null, fresh: true, log: [], mixed: [] };
+const PRAISE = ['Wow! Cool!', 'Great job!', 'Yes!', 'Awesome!', 'Well done!', 'Super!'], OOPS = ['Oops!', 'Not this one!', 'Hmm, no!'];
+let lastPraise = '';
+const the = d => 'the ' + d.word, aOf = d => (d.art ? d.art + ' ' : '') + d.word;
+function setBg(name) { document.querySelectorAll('.bg').forEach(b => b.classList.toggle('on', b.id === 'bg-' + name)); }
+function setScore(v) { G.score = v; const e = $('#score'); e.textContent = v; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); $('#mult').hidden = G.mult < 2; }
+function setupDots(rounds) { const d = $('#dots'); d.innerHTML = ''; rounds.forEach(r => { const g = document.createElement('div'); g.className = 'grp'; r.forEach(() => { const s = document.createElement('span'); s.className = 'dot'; g.appendChild(s); }); d.appendChild(g); }); }
+function setRound(i) { document.querySelectorAll('#dots .grp').forEach((g, k) => g.classList.toggle('cur', k === i)); }
+function showStars(n) { const b = $('#banner'); b.hidden = false; [...b.children].forEach((s, i) => { s.classList.remove('on'); s.style.animationDelay = (i * .22) + 's'; void s.getBBox(); if (i < n) s.classList.add('on'); }); const g = gen; setTimeout(() => { if (g === gen) b.hidden = true; }, 3200); }
+function showArrow(it) { it.root.updateMatrixWorld(true); const L = G.level, b = new T.Box3().setFromObject(it.model), c = b.getCenter(new T.Vector3()); L.arrow.position.set(c.x, b.max.y + .1, c.z); L.arrow.userData.y = b.max.y + .1; L.arrow.visible = true; }
+const hideArrow = () => { if (G.level) G.level.arrow.visible = false; };
+
+function doPrompt(it) {
+  const d = it.def, k = slug(d.word);
+  if (d.adj) { const t = `It's ${d.adj}! Where is the ${d.word}?`; return say(t, `It's ${d.adj}! Where is the <b>${d.word}</b>?`, [{ clip: 'ask_' + d.adj, text: t }]); }
+  const n = Math.floor(Math.random() * 3), v = [`Find the ${d.word}!`, `Where is the ${d.word}?`, `Show me the ${d.word}!`][n];
+  return say(`${v} The ${d.word}!`, mark(v, d.word), [{ clip: ['find_', 'where_', 'show_'][n] + k, text: v }, { clip: 'the_' + k, text: `The ${d.word}!` }]);
+}
+function ask(it) {
+  return new Promise(res => { G.target = it; G.mixed = []; G.wrongs = 0; G.hint = 0; G.reprompted = false; G.idleAt = performance.now(); G.onFound = res; G.state = 'ask'; doPrompt(it); });
+}
+async function correct(it) {
+  G.state = 'busy'; hideArrow(); const d = it.def;
+  const base = G.wrongs === 0 ? 100 : G.wrongs === 1 ? 50 : 10;
+  if (G.wrongs === 0) G.streak++; else G.streak = 0;
+  if (G.streak >= 5) G.mult = 2;
+  let pts = base * G.mult; const s3 = G.streak === 3, s5 = G.streak === 5; if (s3) pts += 50;
+  recordWord(d, G.wrongs, G.hint > 0, G.mixed); it.found = true; it.flash = 1; G.found++; const dot = document.querySelectorAll('#dots .dot')[G.found - 1]; if (dot) dot.classList.add('on');
+  const p = screenOf(it); sfx.ok(); fx.burst(p.x, p.y, 16); popScore(p.x, p.y - 20, '+' + pts, G.mult > 1 || s3); setScore(G.score + pts); kS.flap = .9;
+  let pr; do { pr = pick(PRAISE); } while (pr === lastPraise); lastPraise = pr;
+  const its = d.adj ? `It's ${d.adj}!` : `It's ${aOf(d)}!`, line = `${pr} ${its}`;
+  const sp = say(line, mark(line, d.adj || d.word), [{ clip: 'praise_' + (PRAISE.indexOf(pr) + 1), text: pr }, { clip: 'its_' + (d.adj || slug(d.word)), text: its }]);
+  await squash(it.body);
+  await Promise.all([d.found ? d.found(it) : wait(300), sp, wait(1300)]);
+  if (s3 || s5) { sfx.streak(); kS.flip = .8; fx.confetti(s5 ? 110 : 50); await say(s3 ? 'Three in a row! Super!' : "Five in a row! You're a star!"); }
+  G.state = 'idle'; G.target = null; const f = G.onFound; G.onFound = null; f && f();
+}
+async function wrong(it) {
+  G.state = 'busy'; G.wrongs++; G.mistakes++; G.streak = 0; G.mult = 1; $('#mult').hidden = true; G.idleAt = performance.now();
+  sfx.no(); kS.tilt = .9; const t = G.target.def, d = it.def; G.mixed.push(d.word);
+  anim(.5, (x, k) => { it.body.rotation.z = Math.sin(k * PI * 5) * .13 * (1 - k); }, ease.lin);
+  const that = d.adj || d.art === 'the' ? the(d) : aOf(d), isAre = d.word === 'blocks' ? 'Those are' : "That's";
+  const thatT = `${isAre} ${that}.`, thatP = { clip: 'thats_' + slug(d.word), text: thatT }, tk = slug(t.word);
+  if (G.wrongs >= 3) { G.hint = 2; showArrow(G.target); const lk = `Look! ${cap(the(t))} is here!`, l = `${thatT} ${lk}`; say(l, mark(l, t.word), [thatP, { clip: 'look_' + tk, text: lk }]); }
+  else { if (G.wrongs >= 2) G.hint = 1; const o = pick(OOPS), f = `Find the ${t.word}!`, l = `${o} ${thatT} ${f}`; say(l, mark(l, t.word), [{ clip: 'oops_' + (OOPS.indexOf(o) + 1), text: o }, thatP, { clip: 'find_' + tk, text: f }]); }
+  await wait(600); if (G.state === 'busy') G.state = 'ask';
+}
+function onPick(it) {
+  if (!it) return;
+  if (G.state === 'door') { if (it === G.target) { const f = G.onDoor; G.onDoor = null; f && f(); } return; }
+  if (G.state !== 'ask' || !G.target) return;
+  G.idleAt = performance.now();
+  if (it === G.target) correct(it); else wrong(it);
+}
+const starsFor = m => m <= 2 ? 3 : m <= 6 ? 2 : 1;
+
+async function runLevel(L, intro) {
+  G.mistakes = 0; G.found = 0; setupDots(L.rounds); setRound(-1);
+  await intro();
+  for (let r = 0; r < L.rounds.length; r++) {
+    setRound(r);
+    if (L === G.street && r === 2) { L.lookAdd = [0, .45, 0]; await say("Now let's play with the weather!", "Now let's play with the <b>weather</b>!"); await L.showTokens(); }
+    if (r === 3) await say('Do you remember these?');
+    for (const id of shuffle(L.rounds[r])) await ask(L.items.get(id));
+    if (r < L.rounds.length - 1) { sfx.streak(); kS.dance = 2.6; await say("Good! Let's find more!"); }
+  }
+  const n = starsFor(G.mistakes); G.stars.push(n); return n;
+}
+const ORDER = ['room', 'street', 'park', 'kitchen'];
+const NAMES = { room: ['Room', 'в комнате'], street: ['Street', 'на улице'], park: ['Park', 'в парке'], kitchen: ['Kitchen', 'на кухне'] };
+function enter(name, off) { const L = G[name]; G.level = L; preloadVoice(L); camOverride = null; setBg(L.bg); const h = camHome(L); camNow.pos.copy(h.pos); if (off) camNow.pos.add(new T.Vector3(...off)); camNow.look.copy(h.look); }
+const cheer = (n, conf, dance) => { G.state = 'busy'; sfx.fanfare(); fx.confetti(conf); kS.dance = dance + 2; showStars(n); };
+const PLAY = {      // one location from Kiki's first words to the stars
+  async room() { const n = await runLevel(G.room, async () => { kS.flap = 1.2; await say("Hi! I'm Kiki!"); await say('Oh no, what a mess! Help me find my things!'); }); cheer(n, 110, 2.4); await say('Great job! My room is clean!'); },
+  async street() {
+    const L = G.street, n = await runLevel(L, async () => { kS.flap = 1.2; await say("Wow! Look! It's a big street! Let's play!", "Wow! Look! It's a big <b>street</b>! Let's play!"); });
+    G.state = 'busy'; L.lookAdd = [0, .3, 0]; await L.rainbow(); cheer(n, 160, 3);
+    L.list.forEach((it, i) => { if (it.found && !it.def.adj) setTimeout(() => hop(it.body, .4, .34, 2), i * 60); });
+    await say("Hooray! You're a star!");
+  },
+  async park() {
+    const L = G.park, n = await runLevel(L, async () => { kS.flap = 1.2; await say("Here we are! It's the park!", "Here we are! It's the <b>park</b>!"); await say("Let's find new friends!"); });
+    cheer(n, 160, 3); L.list.forEach((it, i) => { if (it.found) setTimeout(() => hop(it.body, .4, .34, 2), i * 60); });
+    await say('Great job!');
+  },
+  async kitchen() { const n = await runLevel(G.kitchen, async () => { kS.flap = 1.2; await say("Mmm, I'm hungry!"); await say('Help me find the food!', 'Help me find the <b>food</b>!'); }); cheer(n, 160, 3); await say('Yummy! The table is ready!'); await say('Thank you, my friend!'); },
+};
+const waitFor = it => { G.target = it; G.hint = 2; showArrow(it); G.state = 'door'; return new Promise(res => { G.onDoor = res; }); };
+const leaving = () => { G.state = 'busy'; G.target = null; G.hint = 0; hideArrow(); $('#banner').hidden = true; kS.flap = 1; };
+const arrive = async (name, off) => { $('#fade').classList.add('on'); await wait(650); enter(name, off); bubbleEl.hidden = true; $('#fade').classList.remove('on'); await wait(500); };
+const LEAVE = {     // the child decides when to move on: a door, a bus, a little house sign
+  async room() {
+    const door = G.room.items.get('door'), go = waitFor(door); say("Now let's go outside! Open the door!", "Now let's go outside! Open the <b>door</b>!"); await go;
+    leaving(); sfx.whoosh(); const leaf = door.model.userData.leaf; anim(.8, t => { leaf.rotation.y = -1.75 * t; }, ease.out);
+    camOverride = { pos: new T.Vector3(4.95, 2.0, .2), look: new T.Vector3(4.95, 1.8, -4.2) }; await wait(900); await arrive('street', [0, .5, 5]);
+  },
+  async street() {
+    const bus = G.street.items.get('bus'), go = waitFor(bus); say('Next stop — the park! Get on the bus!', 'Next stop — the <b>park</b>! Get on the <b>bus</b>!'); await go;
+    leaving(); sfx.honk(); const bx = bus.root.position.x; anim(2.4, t => { bus.root.position.x = bx + t * 24; }, t => t * t); await wait(1600); await arrive('park', [-5, .5, 3]);
+  },
+  async park() {
+    const sign = G.park.homeSign; sign.active = true; sfx.pop(); await pose(sign.root, { s: 1 }, .5, 0, ease.back);
+    const go = waitFor(sign); say("I'm hungry! Let's go home! Find the house!", "I'm hungry! Let's go home! Find the <b>house</b>!"); await go;
+    leaving(); sfx.whoosh(); camOverride = { pos: new T.Vector3(-5.4, 2.8, 7), look: new T.Vector3(-5.4, 1.9, .6) }; await wait(900); await arrive('kitchen', [0, .5, 4]);
+  },
+};
+async function play(from, single, entered) {
+  if (!entered) enter(from); G.state = 'intro';
+  for (let i = ORDER.indexOf(from); i < ORDER.length; i++) {
+    await PLAY[ORDER[i]]();
+    if (single || i === ORDER.length - 1) break;
+    await LEAVE[ORDER[i]]();
+  }
+  await wait(900); finish();
+}
+const wordsIn = l => l.rounds.reduce((k, r) => k + r.length, 0), totalWords = () => ORDER.reduce((n, k) => n + wordsIn(G[k]), 0), goalWords = () => G.single ? wordsIn(G.level) : totalWords();
+function finish() {
+  G.state = 'end'; const total = G.stars.reduce((a, b) => a + b, 0), fs = $('#final-stars'); fs.innerHTML = '';
+  for (let i = 0; i < G.stars.length * 3; i++) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = '<use href="#i-star"/>'; if (i < total) s.classList.add('on'); fs.appendChild(s); }
+  const name = G.level.name, next = G.single ? ORDER[ORDER.indexOf(name) + 1] : null, n = goalWords(), w = `${n} ${plural(n, ['слово', 'слова', 'слов'])}`;
+  $('#final-score').textContent = G.score;
+  $('#final-words').textContent = G.single ? `Ты нашёл все ${w} ${NAMES[name][1]}. Кики гордится тобой!` : `Ты нашёл все ${w} — в комнате, на улице, в парке и на кухне. Кики гордится тобой!`;
+  $('#btn-next').hidden = !next; $('#btn-next').dataset.loc = next || ''; if (next) $('#btn-next-label').textContent = 'Next: ' + NAMES[next][0];
+  $('#btn-again').classList.toggle('alt', !!next);
+  $('#finish').hidden = false; fx.confetti(140); (next ? $('#btn-next') : $('#btn-again')).focus();
+}
+function disposeLevel(L) { if (!L) return; L.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); }
+function build() { disposeLevel(G.room); disposeLevel(G.street); disposeLevel(G.park); disposeLevel(G.kitchen); G.room = buildRoom(); G.street = buildStreet(); G.park = buildPark(); G.kitchen = buildKitchen(); enter('room'); }
+function halt() { gen++; anims.clear(); sayId++; stopVoice(); }
+function start(from = 'room', single = false) {
+  halt();
+  if (!G.fresh) build(); G.fresh = false;
+  Object.assign(G, { state: 'intro', from, single, target: null, wrongs: 0, mistakes: 0, hint: 0, score: 0, streak: 0, mult: 1, found: 0, stars: [], onFound: null, onDoor: null, hover: null, log: [], mixed: [] });
+  camOverride = null; kiki.glasses.visible = false; fx.p = []; $('#fade').classList.remove('on'); $('#banner').hidden = true;
+  $('#start').hidden = true; $('#finish').hidden = true; $('#hud').hidden = false; bubbleEl.hidden = true; $('#score').textContent = '0'; $('#mult').hidden = true;
+  $('#slot-hud').insertBefore(kcanvas, $('#slot-hud').firstChild); ac();
+  play(from, single);
+}
+function toMenu() {
+  halt(); build(); G.fresh = true; G.state = 'menu'; G.target = null; G.hover = null; camOverride = null; kiki.glasses.visible = false; fx.p = [];
+  $('#fade').classList.remove('on'); $('#banner').hidden = true; $('#hud').hidden = true; $('#finish').hidden = true; $('#start').hidden = false;
+  $('#slot-start').appendChild(kcanvas); $('#btn-play').focus();
+}
+
+/* ---------- statistics for parents ---------- */
+const DICT = {   // id: [English, Russian, level]
+  bed: ['bed', 'кровать', 0], chair: ['chair', 'стул', 0], ball: ['ball', 'мяч', 0], cat: ['cat', 'кошка', 0], teddy: ['teddy bear', 'плюшевый мишка', 0], doll: ['doll', 'кукла', 0],
+  book: ['book', 'книга', 0], lamp: ['lamp', 'лампа', 0], cup: ['cup', 'чашка', 0], clock: ['clock', 'часы', 0], train: ['train', 'паровозик', 0], box: ['box', 'коробка', 0],
+  house: ['house', 'дом', 1], tree: ['tree', 'дерево', 1], car: ['car', 'машина', 1], dog: ['dog', 'собака', 1], bus: ['bus', 'автобус', 1], bike: ['bike', 'велосипед', 1], bird: ['bird', 'птица', 1], flower: ['flower', 'цветок', 1],
+  sunny: ['sunny', 'солнечно', 1], rainy: ['rainy', 'дождливо', 1], snowy: ['snowy', 'снежно', 1], windy: ['windy', 'ветрено', 1],
+  slide: ['slide', 'горка', 2], swing: ['swing', 'качели', 2], bench: ['bench', 'скамейка', 2], fountain: ['fountain', 'фонтан', 2], duck: ['duck', 'утка', 2], squirrel: ['squirrel', 'белка', 2],
+  fridge: ['fridge', 'холодильник', 3], table: ['table', 'стол', 3], cake: ['cake', 'торт', 3], milk: ['milk', 'молоко', 3], apple: ['apple', 'яблоко', 3], banana: ['banana', 'банан', 3],
+  bread: ['bread', 'хлеб', 3], egg: ['egg', 'яйцо', 3], cheese: ['cheese', 'сыр', 3], carrot: ['carrot', 'морковь', 3], plate: ['plate', 'тарелка', 3], spoon: ['spoon', 'ложка', 3],
+  butterfly: ['butterfly', 'бабочка', 2], frog: ['frog', 'лягушка', 2], kite: ['kite', 'воздушный змей', 2], balloon: ['balloon', 'шарик', 2], boat: ['boat', 'кораблик', 2], icecream: ['ice cream', 'мороженое', 2],
+};
+const LEVELS_RU = ['Комната', 'Улица', 'Парк', 'Кухня'], LV = { room: 0, street: 1, park: 2, kitchen: 3 }, SKEY = 'find-it-stats-v1';
+const plural = (n, f) => f[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2];
+const ERR = ['ошибка', 'ошибки', 'ошибок'];
+function loadAll() { try { const a = JSON.parse(localStorage.getItem(SKEY)); if (a && a.words) return a; } catch (e) {} return { games: 0, words: {} }; }
+function saveAll(a) { try { localStorage.setItem(SKEY, JSON.stringify(a)); } catch (e) {} }
+function recordWord(d, wrongs, hinted, mixed) {
+  const key = d.id + '@' + LV[G.level.name];                 // tree, flower and bird come back in the park: keep them apart
+  G.log.push({ key, id: d.id, lv: LV[G.level.name], wrongs, hinted, mixed: mixed.slice() });
+  const a = loadAll(), w = a.words[key] || (a.words[key] = { n: 0, first: 0, wrongs: 0, hints: 0 });
+  if (G.log.length === 1) a.games++;
+  w.n++; if (!wrongs && !hinted) w.first++; w.wrongs += wrongs; if (hinted) w.hints++; saveAll(a);
+}
+const wordHtml = (id, lv) => { const d = DICT[id] || [id, '', lv]; return `<b>${d[0]}</b> <i>${d[1]}${lv !== d[2] ? ', повторение' : ''} · ${LEVELS_RU[lv]}</i>`; };
+const head = (icon, color, label, n) => `<h3><svg style="color:var(--${color})"><use href="#${icon}"/></svg>${label} <small>${n}</small></h3>`;
+const tile = (label, value, sub = '') => `<div class="tile"><span>${label}</span><b>${value}${sub ? ` <small>${sub}</small>` : ''}</b></div>`;
+function statsNow() {
+  const log = G.log, total = goalWords();
+  if (!log.length) return '<p class="empty">Здесь появятся слова, как только ребёнок найдёт первое. Начните игру и загляните сюда позже.</p>';
+  const easy = log.filter(e => !e.wrongs && !e.hinted), mid = log.filter(e => e.wrongs === 1 && !e.hinted), hard = log.filter(e => e.wrongs > 1 || (e.hinted && e.wrongs !== 1) || (e.hinted && e.wrongs === 1)).sort((a, b) => b.wrongs - a.wrongs);
+  const midOnly = mid.filter(e => !hard.includes(e)), errs = log.reduce((k, e) => k + e.wrongs, 0);
+  let h = `<div class="tiles">${tile('Найдено слов', log.length, 'из ' + total)}${tile('С первого раза', easy.length)}${tile('Ошибок', errs)}${tile('С подсказкой', log.filter(e => e.hinted).length)}</div>`;
+  if (hard.length) h += `<div class="grp-s">${head('i-redo', 'hard', 'Стоит повторить', hard.length)}${hard.map(e => `<div class="wrow"><div>${wordHtml(e.id, e.lv)}</div><div class="meta">${e.wrongs} ${plural(e.wrongs, ERR)}${e.hinted ? ' · с подсказкой' : ''}</div>${e.mixed.length ? `<div class="mixed">Нажимал на: ${[...new Set(e.mixed)].join(', ')}</div>` : ''}</div>`).join('')}</div>`;
+  if (midOnly.length) h += `<div class="grp-s">${head('i-half', 'warn', 'Со второй попытки', midOnly.length)}<div class="chips">${midOnly.map(e => `<span class="chip">${wordHtml(e.id, e.lv)}</span>`).join('')}</div></div>`;
+  if (easy.length) h += `<div class="grp-s">${head('i-ok', 'good', 'Угадал сразу', easy.length)}<div class="chips">${easy.map(e => `<span class="chip">${wordHtml(e.id, e.lv)}</span>`).join('')}</div></div>`;
+  return h;
+}
+function statsAll() {
+  const a = loadAll(), rows = Object.keys(a.words).map(key => { const [id, lv] = key.split('@'), w = a.words[key]; return { id, lv: +lv, w, share: w.first / w.n }; }).sort((x, y) => x.share - y.share || y.w.wrongs - x.w.wrongs);
+  if (!rows.length) return '<p class="empty">Пока нет сохранённых игр. Статистика накапливается от игры к игре на этом устройстве.</p>';
+  const asked = rows.reduce((k, r) => k + r.w.n, 0), first = rows.reduce((k, r) => k + r.w.first, 0);
+  let h = `<div class="tiles">${tile('Игр сыграно', a.games)}${tile('Слов встречалось', rows.length)}${tile('С первого раза', Math.round(first / asked * 100) + '%')}${tile('Всего ошибок', rows.reduce((k, r) => k + r.w.wrongs, 0))}</div>`;
+  const groups = [['i-redo', 'hard', 'Стоит повторить', r => r.share < .5, '#fbe3d8'], ['i-half', 'warn', 'Почти получается', r => r.share >= .5 && r.share < .8, '#fdeecb'], ['i-ok', 'good', 'Знает уверенно', r => r.share >= .8, '#d6f0d6']];
+  for (const [icon, color, label, test, track] of groups) {
+    const g = rows.filter(test); if (!g.length) continue;
+    h += `<div class="grp-s">${head(icon, color, label, g.length)}${g.map(r => `<div class="wrow" style="--fill:var(--${color});--track:${track}"><div>${wordHtml(r.id, r.lv)}</div><div class="meta">сразу ${r.w.first} из ${r.w.n} · ${r.w.wrongs} ${plural(r.w.wrongs, ERR)}</div><div class="meter" style="grid-column:1/-1" role="img" aria-label="С первого раза: ${Math.round(r.share * 100)}%"><div style="width:${Math.max(3, r.share * 100)}%"></div></div></div>`).join('')}</div>`;
+  }
+  return h;
+}
+let statsTab = 'now';
+function renderStats() { $('#stats-body').innerHTML = statsTab === 'now' ? statsNow() : statsAll(); $('#tab-now').setAttribute('aria-selected', statsTab === 'now'); $('#tab-all').setAttribute('aria-selected', statsTab === 'all'); }
+function openStats() { statsTab = G.log.length ? 'now' : 'all'; renderStats(); $('#stats').hidden = false; $('#stats-close').focus(); }
+function closeStats() { $('#stats').hidden = true; G.idleAt = performance.now(); }
+$('#btn-stats').addEventListener('click', openStats);
+document.querySelectorAll('[data-stats]').forEach(b => b.addEventListener('click', openStats));
+$('#stats-close').addEventListener('click', closeStats);
+$('#stats').addEventListener('click', e => { if (e.target.id === 'stats') closeStats(); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#stats').hidden) closeStats(); });
+$('#tab-now').addEventListener('click', () => { statsTab = 'now'; renderStats(); });
+$('#tab-all').addEventListener('click', () => { statsTab = 'all'; renderStats(); });
+{ const b = $('#stats-reset'), txt = b.textContent; let armed = 0;
+  b.addEventListener('click', () => { if (armed) { clearTimeout(armed); armed = 0; b.textContent = txt; try { localStorage.removeItem(SKEY); } catch (e) {} G.log = []; renderStats(); } else { b.textContent = 'Точно сбросить? Нажмите ещё раз'; armed = setTimeout(() => { armed = 0; b.textContent = txt; }, 4000); } }); }
+
+/* ---------- input ---------- */
+const ray = new T.Raycaster(), ndc = new T.Vector2();
+function pickAt(cx, cy) {
+  const L = G.level; if (!L) return null; const r = stage.getBoundingClientRect();
+  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam);
+  const hits = ray.intersectObjects(L.targets, false).filter(h => h.object.userData.item.active);
+  if (!hits.length) return null; let best = hits[0];
+  if (G.target && (G.state === 'ask' || G.state === 'door')) { const h = hits.find(h => h.object.userData.item === G.target); if (h && h.distance - best.distance < 1.3) best = h; }
+  return best.object.userData.item;
+}
+stage.addEventListener('pointerdown', e => { if (G.state === 'menu' || G.state === 'end') return; ac(); onPick(pickAt(e.clientX, e.clientY)); });
+stage.addEventListener('pointermove', e => {
+  const r = stage.getBoundingClientRect(); mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1; mouse.y = ((e.clientY - r.top) / r.height) * 2 - 1;
+  if (e.pointerType === 'touch') return;
+  G.hover = (G.state === 'ask' || G.state === 'door') ? pickAt(e.clientX, e.clientY) : null; stage.style.cursor = G.hover ? 'pointer' : 'default';
+});
+stage.addEventListener('pointerleave', () => { G.hover = null; });
+$('#btn-play').addEventListener('click', () => start('room', false));
+document.querySelectorAll('.loc').forEach(b => b.addEventListener('click', () => start(b.dataset.loc, true)));
+$('#btn-again').addEventListener('click', () => start(G.from, G.single));
+$('#btn-next').addEventListener('click', e => start(e.currentTarget.dataset.loc, true));
+$('#btn-menu').addEventListener('click', toMenu);
+$('#btn-menu-end').addEventListener('click', toMenu);
+$('#slot-hud').addEventListener('click', () => { if (G.state === 'ask' && G.target) { G.idleAt = performance.now(); kS.flap = .5; doPrompt(G.target); } else kS.flap = .6; });
+$('#btn-sound').addEventListener('click', () => { G.muted = !G.muted; $('#btn-sound use').setAttribute('href', G.muted ? '#i-mute' : '#i-sound'); if (G.muted) stopVoice(); else ac(); });
+window.addEventListener('resize', resize);
+
+/* ---------- main loop ---------- */
+let last = performance.now(), time = 0, slow = 0, quality = 2;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const last0 = last, dt = Math.min(.05, (now - last) / 1000); last = now; time += dt; const t = time, L = G.level;
+  if (quality > 0 && G.state !== 'menu' && !window.__noAdapt) { slow = (now - last0 > 45) ? slow + 1 : Math.max(0, slow - 1); if (slow > 50) { slow = 0; quality--; if (quality === 1) { renderer.setPixelRatio(1); renderer.setSize(VW, VH, false); } else { renderer.shadowMap.enabled = false; [G.room, G.street, G.park, G.kitchen].forEach(l => { l.lights.d.castShadow = false; l.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); }); } } }
+  stepAnims(dt);
+  if (L) {
+    // idle help
+    if (G.state === 'ask' && G.target) {
+      const idle = (now - G.idleAt) / 1000;
+      if (idle > 10 && G.hint < 1) G.hint = 1;
+      if (idle > 18 && !G.reprompted) { G.reprompted = true; doPrompt(G.target); }
+      if (idle > 28 && G.hint < 2) { G.hint = 2; showArrow(G.target); }
+    }
+    for (const f of L.ticks) f(dt, t);
+    const pulseOn = G.state === 'ask' || G.state === 'door';
+    for (const it of L.list) {
+      if (it.tick) it.tick(dt, t);
+      let g = 0; const hov = it === G.hover && pulseOn;
+      if (hov) g = .14;
+      if (it === G.target && G.hint > 0 && pulseOn) g = Math.max(g, (.2 + .2 * Math.sin(t * 7)) * (G.hint > 1 ? 1.5 : 1));
+      it.flash = Math.max(0, it.flash - dt * 2); g = Math.max(g, it.flash * .5);
+      it.hov = lerp(it.hov, hov ? 1 : 0, Math.min(1, dt * 12));
+      const wob = it === G.target && G.hint > 0 && pulseOn ? Math.sin(t * 7) * .035 * G.hint : 0;
+      it.model.scale.setScalar(it.baseS * (1 + it.hov * .06 + wob));
+      if (Math.abs(g - it.glow) > .003) { it.glow = lerp(it.glow, g, Math.min(1, dt * 14)); for (const m of it.mats) m.emissive.copy(m.userData.c).multiplyScalar(it.glow); }
+    }
+    if (L.arrow.visible) { L.arrow.position.y = L.arrow.userData.y + .12 + Math.abs(Math.sin(t * 4.5)) * .3; L.arrow.rotation.y = t * 2; }
+    // camera
+    const h = camOverride || camHome(L); camGoal.pos.copy(h.pos); camGoal.look.copy(h.look);
+    const k = 1 - Math.exp(-dt * (camOverride ? 2.2 : 3)); camNow.pos.lerp(camGoal.pos, k); camNow.look.lerp(camGoal.look, k);
+    par.x = lerp(par.x, mouse.x, .06); par.y = lerp(par.y, mouse.y, .06);
+    cam.position.copy(camNow.pos); if (!camOverride) { cam.position.x += par.x * .7; cam.position.y -= par.y * .35; }
+    cam.lookAt(camNow.look);
+    renderer.render(L.scene, cam);
+  }
+  updateKiki(dt, t);
+  fx.step(dt);
+}
+
+build(); resize();
+window.__findit = { G, T, kscene, kiki, kS, screenOf, onPick, vlog, CLIPS, test(from) { halt(); G.stars = []; G.single = false; G.state = 'busy'; if (from === 'door') { enter('room'); LEAVE.room().then(() => play('street', false, true)); } else if (from === 'bus') { enter('street'); LEAVE.street().then(() => play('park', false, true)); } else if (from === 'home') { enter('park'); LEAVE.park().then(() => play('kitchen', false, true)); } else play(from, true); }, go(n) { enter(n); }, get anims() { return anims.size; } };
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
