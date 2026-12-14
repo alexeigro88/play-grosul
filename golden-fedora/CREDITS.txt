@@ -1,4 +1,4 @@
-Music samples used in the Golden Fedora trailer (fedora/trailer.mp4)
+Music samples used in the Golden Fedora trailer (golden-fedora/trailer.mp4)
 
 Salamander Grand Piano V3 by Alexander Holm
   License: Creative Commons Attribution 3.0 (CC BY 3.0). Attribution is required.
