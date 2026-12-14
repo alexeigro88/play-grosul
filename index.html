@@ -96,6 +96,7 @@ img,video{max-width:100%;display:block}
 .meta li+li::before{content:"·";margin:0 9px}
 .kmedia img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .25s}
 .kmedia::after{display:none}
+.gmedia,.gmedia video{background:#0d0b09}
 .soon-dot{width:8px;height:8px;border-radius:50%;background:#ff9f0a!important;display:inline-block}
 .pmedia .pshot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;pointer-events:none;transition:opacity .25s}
 .pmedia.pic .pshot{opacity:1}.pmedia.pic .playbtn,.pmedia.pic .tag.br,.pmedia.pic::after{opacity:0;pointer-events:none}
@@ -195,6 +196,47 @@ footer small{display:block;margin-top:22px;font-size:13px}
   <div class="wrap">
     <h1 class="h-xl"><span data-en="Drawn on paper." data-ru="Нарисовано на бумаге.">Drawn on paper.</span><br><b style="font-weight:500" data-en="Played in the browser." data-ru="Играется в браузере.">Played in the browser.</b></h1>
     <p class="hsub" data-en="Small games I make with my son. He draws the worlds and makes the rules, I turn them into something you can play." data-ru="Маленькие игры, которые мы делаем с сыном. Он рисует миры и придумывает правила, я превращаю их в то, во что можно играть.">Small games I make with my son. He draws the worlds and makes the rules, I turn them into something you can play.</p>
+  </div>
+</section>
+
+<section class="band white" aria-labelledby="g3">
+  <div class="wrap">
+    <article class="feature">
+      <div class="fmedia kmedia gmedia">
+        <img id="fmain" src="img/fedora-office.jpg" alt="The Case of the Golden Fedora — the Moretti Gang's back office" width="1600" height="900">
+        <video id="ftrailer" playsinline preload="none" poster="img/fedora-trailer.jpg" src="fedora/trailer.mp4" aria-label="The Case of the Golden Fedora trailer"></video>
+        <button class="playbtn" id="fplay" type="button" aria-label="Play the Golden Fedora trailer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/></svg></button>
+        <span class="tag tl"><i></i><span data-en="New" data-ru="Новинка">New</span></span>
+        <span class="tag br"><span data-en="Trailer" data-ru="Трейлер">Trailer</span> · 0:30</span>
+      </div>
+      <div class="kthumbs fthumbs" role="group" aria-label="Screenshots">
+        <button type="button" data-f="trailer" aria-pressed="true"><img src="img/fedora-trailer-s.jpg" alt="" loading="lazy"><span data-en="Trailer" data-ru="Трейлер">Trailer</span></button>
+        <button type="button" data-f="office" aria-pressed="false"><img src="img/fedora-office-s.jpg" alt="" loading="lazy"><span data-en="Office" data-ru="Кабинет">Office</span></button>
+        <button type="button" data-f="newspaper" aria-pressed="false"><img src="img/fedora-newspaper-s.jpg" alt="" loading="lazy"><span data-en="Newspaper" data-ru="Газета">Newspaper</span></button>
+        <button type="button" data-f="wanted" aria-pressed="false"><img src="img/fedora-wanted-s.jpg" alt="" loading="lazy"><span data-en="Wanted" data-ru="Розыск">Wanted</span></button>
+        <button type="button" data-f="safe" aria-pressed="false"><img src="img/fedora-safe-s.jpg" alt="" loading="lazy"><span data-en="Safe" data-ru="Сейф">Safe</span></button>
+        <button type="button" data-f="gramophone" aria-pressed="false"><img src="img/fedora-gramophone-s.jpg" alt="" loading="lazy"><span data-en="Gramophone" data-ru="Граммофон">Gramophone</span></button>
+      </div>
+      <div class="fbody">
+        <div>
+          <p class="eyebrow" data-en="Detective escape room" data-ru="Детективный квест-побег">Detective escape room</p>
+          <h2 class="h-l" id="g3" data-en="The Case of the Golden Fedora" data-ru="Дело о Золотой шляпе">The Case of the Golden Fedora</h2>
+          <p class="lead" data-en="Brass City, 1931. The Moretti Gang swiped the Golden Fedora and you are locked in their back office. Read the clues, crack the locks and get out before they finish dessert." data-ru="Брасс-Сити, 1931 год. Банда Моретти украла Золотую шляпу, а ты заперт в их задней комнате. Читай улики, взламывай замки и выберись, пока они не доели десерт.">Brass City, 1931. The Moretti Gang swiped the Golden Fedora and you are locked in their back office. Read the clues, crack the locks and get out before they finish dessert.</p>
+        </div>
+        <div>
+          <dl class="stats">
+            <div><span class="sico" style="--c:#c98a00;--t:#fff4d6"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 14.6v2.2"/></svg></span><dt data-count="4">4</dt><dd data-en="puzzles" data-ru="головоломки">puzzles</dd></div>
+            <div><span class="sico" style="--c:#1a7cf0;--t:#e7f1fe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.8"/><path d="m15 15 5 5"/></svg></span><dt data-count="45">45</dt><dd data-en="things to inspect" data-ru="предметов">things to inspect</dd></div>
+            <div><span class="sico" style="--c:#e5483d;--t:#fdebe9"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.2h17"/><path d="M6.2 13.2 7.6 6a1.2 1.2 0 0 1 1.5-.9l2.9.9 2.9-.9a1.2 1.2 0 0 1 1.5.9l1.4 7.2"/><circle cx="8.6" cy="17.2" r="2.1"/><circle cx="15.4" cy="17.2" r="2.1"/><path d="M10.7 17.2h2.6"/></svg></span><dt data-count="4">4</dt><dd data-en="gang suspects" data-ru="подозреваемых">gang suspects</dd></div>
+            <div><span class="sico" style="--c:#a347d6;--t:#f4eafb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5h8v15H8z"/><path d="M8 8.5h8"/><path d="M12 2.8v1.7"/><path d="M10.4 12h3.2M10.4 15h3.2"/></svg></span><dt data-count="3">3</dt><dd data-en="radio hints a lock" data-ru="подсказки по рации">radio hints a lock</dd></div>
+          </dl>
+          <div class="ctas"><a class="btn btn-dark btn-lg" href="https://golden-fedora.vercel.app/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/></svg><span data-en="Play now" data-ru="Играть">Play now</span></a></div>
+          <ul class="meta">
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5z"/></svg><span data-en="Free, in the browser" data-ru="Бесплатно, в браузере">Free, in the browser</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h9v7h-4.8L5.8 15v-2.5H4.5z"/><path d="M13.5 9.5h6v7h-1.2V19l-2.9-2.5h-4.4v-3.9"/></svg><span>EN · RU</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-en="Optional 60-minute challenge" data-ru="Режим на время: 60 минут">Optional 60-minute challenge</span></li><li><i class="soon-dot" aria-hidden="true"></i><span data-en="Room 1 is open, the casino and garage are next" data-ru="Открыта комната 1, дальше казино и гараж">Room 1 is open, the casino and garage are next</span></li>
+          </ul>
+        </div>
+      </div>
+    </article>
   </div>
 </section>
 
@@ -318,7 +360,12 @@ footer small{display:block;margin-top:22px;font-size:13px}
   pb.forEach(function(b){b.onclick=function(){pb.forEach(function(x){x.setAttribute('aria-pressed',x===b);});var k=b.getAttribute('data-p');
     if(k==='trailer'){pmd.classList.remove('pic');return;}
     v.pause();v.controls=false;pmd.classList.remove('on');pm.style.opacity=.2;pmd.classList.add('pic');var n=new Image();n.onload=function(){pm.src=n.src;pm.style.opacity='';};n.src='img/pirates-'+k+'.jpg';};});
-  var km=document.getElementById('kmain'),kb=document.querySelectorAll('.kthumbs:not(.pthumbs) button');
+  var fm=document.getElementById('fmain'),fb=document.querySelectorAll('.fthumbs button'),fv=document.getElementById('ftrailer'),fmd=fv.parentNode;
+  document.getElementById('fplay').onclick=function(){fmd.classList.remove('pic');fb.forEach(function(x){x.setAttribute('aria-pressed',x.getAttribute('data-f')==='trailer');});fv.controls=true;fmd.classList.add('on');var p=fv.play();if(p&&p.catch)p.catch(function(){});};
+  fb.forEach(function(b){b.onclick=function(){fb.forEach(function(x){x.setAttribute('aria-pressed',x===b);});var k=b.getAttribute('data-f');
+    if(k==='trailer'){fmd.classList.remove('pic');return;}
+    fv.pause();fv.controls=false;fmd.classList.remove('on');fmd.classList.add('pic');fm.style.opacity=.2;var n=new Image();n.onload=function(){fm.src=n.src;fm.style.opacity=1;};n.src='img/fedora-'+k+'.jpg';};});
+  var km=document.getElementById('kmain'),kb=document.querySelectorAll('.kthumbs:not(.pthumbs):not(.fthumbs) button');
   var kv=document.getElementById('ktrailer'),kmd=kv.parentNode;
   document.getElementById('kplay').onclick=function(){kmd.classList.remove('pic');kv.controls=true;kmd.classList.add('on');var p=kv.play();if(p&&p.catch)p.catch(function(){});};
   kb.forEach(function(b){b.onclick=function(){kb.forEach(function(x){x.setAttribute('aria-pressed',x===b);});

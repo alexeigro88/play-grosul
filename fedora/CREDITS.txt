@@ -1,0 +1,13 @@
+Music samples used in the Golden Fedora trailer (fedora/trailer.mp4)
+
+Salamander Grand Piano V3 by Alexander Holm
+  License: Creative Commons Attribution 3.0 (CC BY 3.0). Attribution is required.
+  https://archive.org/details/SalamanderGrandPianoV3  (SFZ remap: github.com/sfzinstruments/SalamanderGrandPiano)
+
+VSCO 2 Community Edition by Versilian Studios
+  (trumpet with harmon mute, clarinet, tenor trombone, tuba, contrabass pizzicato, snare roll and taps)
+  License: CC0 1.0 (public domain). github.com/sgossner/VSCO-2-CE
+
+Virtuosity Drums by Versilian Studios and Karoryfer Samples (kick, snare, hi-hat, ride, crash)
+  License: CC0 1.0 (public domain). github.com/sfzinstruments/virtuosity_drums
+
