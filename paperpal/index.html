@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paperpal — заполни PDF</title>
+<meta name="description" content="Paperpal — бесплатный редактор PDF в браузере: впиши текст, поставь галочку, нарисуй от руки и скачай готовый файл.">
+<link rel="icon" href="../favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bar:#2433c9;--bar2:#1b27a3;--on:#fff;--acc:#ffd23f;
+--bg:light-dark(#e9e7e1,#17181d);--ink:light-dark(#16171c,#eceef4);--mute:light-dark(#5d6070,#9aa0b4);
+--card:light-dark(#fff,#23252d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:20;background:var(--bar);color:var(--on);padding:8px max(3vw,12px,env(safe-area-inset-right,0px)) 8px max(3vw,12px,env(safe-area-inset-left,0px));padding-top:calc(8px + env(safe-area-inset-top,0px));box-shadow:0 2px 12px #0003}
+.row{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.brand{flex:none;font-weight:800;font-size:18px;white-space:nowrap;margin-right:6px;display:flex;align-items:center;gap:8px}
+.brand svg{flex:none}
+.grp{display:flex;gap:2px;background:var(--bar2);border-radius:12px;padding:3px;flex:none}
+button,.btn{font:inherit;font-weight:700;font-size:14px;border:0;border-radius:9px;min-height:40px;min-width:40px;padding:0 10px;background:transparent;color:var(--on);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex:none}
+button:hover,.btn:hover{background:#ffffff22}
+button:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);color:#16171c}
+button:disabled{opacity:.4;cursor:default;background:transparent}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid #fff}
+button[aria-pressed=true] .sw{border-color:#16171c}
+.save{background:var(--acc);color:#16171c;padding:0 16px}
+.save:hover{background:#ffe27a}
+.open{background:#ffffff1f}
+.sp{flex:1 0 8px}@media(max-width:760px){.save{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:52px;padding:0 20px;border-radius:26px;box-shadow:0 6px 20px #0004;z-index:30}}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1;overflow:auto;padding:20px max(3vw,12px) 80px}
+#pages{max-width:900px;margin:0 auto;display:grid;gap:20px}
+.pg{position:relative;background:#fff;box-shadow:0 4px 24px #0002,0 1px 3px #0002;border-radius:3px;overflow:hidden}
+.pg canvas{display:block;width:100%;height:auto}
+.pg svg.ov{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pg .tl{position:absolute;inset:0}
+.pg .ov,.pg .tl{pointer-events:none}
+.pg .hit{pointer-events:stroke}
+.t{position:absolute;font-family:Arial,Helvetica,sans-serif;line-height:1.2;white-space:pre;padding:0;margin:0;outline:none;min-width:.6em;cursor:text;border-radius:2px;pointer-events:auto}
+.t:empty::before{content:'текст';opacity:.35}
+body[data-tool=text] .t{box-shadow:0 0 0 1px #2433c955}
+.t:focus{box-shadow:0 0 0 2px #2433c9!important;background:#2433c90d}
+.sel{outline:2px dashed #e5367a;outline-offset:3px}
+body[data-tool=select] .t,body[data-tool=eraser] .t{cursor:move;user-select:none}
+body[data-tool=eraser] .t{cursor:not-allowed}
+.cap{position:absolute;inset:0}
+body[data-tool=pen] .cap,body[data-tool=line] .cap,body[data-tool=rect] .cap,body[data-tool=ellipse] .cap{touch-action:none;cursor:crosshair}
+body[data-tool=check] .cap,body[data-tool=cross] .cap{cursor:copy}
+body[data-tool=text] .cap{cursor:text}
+.num{position:absolute;right:8px;bottom:6px;font-size:12px;color:#888;pointer-events:none}
+.note{max-width:900px;margin:0 auto 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.note b{color:var(--ink)}
+.drop{position:fixed;inset:0;z-index:50;background:#2433c9e6;color:#fff;display:grid;place-items:center;font-size:28px;font-weight:800;text-align:center;padding:24px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#16171c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;box-shadow:0 6px 24px #0005;max-width:90vw}
+.load{max-width:900px;margin:40px auto;text-align:center;color:var(--mute)}
+@media(max-width:1280px){.lbl{display:none}}@media(max-width:640px){.brand span{display:none}button,.btn{padding:0 8px}}
+</style>
+</head>
+<body data-tool="text">
+<header>
+ <div class="row">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28"><rect x="4" y="2" width="18" height="24" rx="3" fill="#fff"/><path d="M8 10h10M8 15h7" stroke="#2433c9" stroke-width="2.2" stroke-linecap="round"/><path d="M14 21l3 3 7-9" stroke="#ffd23f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Paperpal</span></div>
+  <label class="btn open" for="file" title="Открыть PDF"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v11H4z"/></svg><span class="lbl">Открыть</span></label>
+  <input id="file" type="file" accept="application/pdf,.pdf" hidden>
+  <div class="grp" id="tools"></div>
+  <div class="grp" id="colors"></div>
+  <div class="grp" id="sizes"></div>
+  <div class="grp">
+   <button id="undo" title="Отменить (Ctrl+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+   <button id="del" title="Удалить выделенное" disabled><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  </div>
+  <div class="sp"></div>
+  <button id="save" class="save" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Скачать PDF</button>
+ </div>
+</header>
+<main id="main">
+ <div class="note" id="note"></div>
+ <div id="pages"><div class="load">Загружаю…</div></div>
+</main>
+<div class="drop" id="drop" hidden>Отпусти PDF здесь</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+<script>
+{
+const pdfjsLib = window['pdfjs-dist/build/pdf'];
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+const $ = s => document.querySelector(s);
+
+const TOOLS = [
+ ['select','Двигать','<path d="M5 3l14 8-6 2-2 6z"/>'],
+ ['text','Текст','<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'],
+ ['check','Галочка','<path d="M4 12l5 5L20 6"/>'],
+ ['cross','Крестик','<path d="M6 6l12 12M18 6L6 18"/>'],
+ ['pen','Карандаш','<path d="M4 20l4-1L19 8l-3-3L5 16z"/>'],
+ ['line','Линия','<path d="M5 19L19 5"/>'],
+ ['rect','Рамка','<rect x="4" y="6" width="16" height="12" rx="1"/>'],
+ ['ellipse','Овал','<ellipse cx="12" cy="12" rx="9" ry="6"/>'],
+ ['eraser','Ластик','<path d="M8 20h12M5 15l8-8 5 5-6 6H8z"/>'],
+];
+const COLORS = ['#1f3fe0','#16171c','#e0242f','#139a43'];
+const SIZES = [['S',11,1.2],['M',14,2],['L',20,3.5]];
+
+const st = {bytes:null,name:'',pdf:null,pages:[],ann:[],hist:[],tool:'text',color:COLORS[0],size:1,sel:null,sample:false};
+let uid = 1;
+
+/* ---------- toolbar ---------- */
+$('#tools').innerHTML = TOOLS.map(([k,l,p])=>`<button data-tool="${k}" title="${l}" aria-label="${l}"><svg class="i" viewBox="0 0 24 24">${p}</svg><span class="lbl">${k==='text'||k==='pen'?l:''}</span></button>`).join('');
+$('#colors').innerHTML = COLORS.map(c=>`<button data-color="${c}" aria-label="Цвет ${c}"><span class="sw" style="background:${c}"></span></button>`).join('');
+$('#sizes').innerHTML = SIZES.map(([l],i)=>`<button data-size="${i}" title="Размер ${l}">${l}</button>`).join('');
+function syncBar(){
+ document.body.dataset.tool = st.tool;
+ document.querySelectorAll('[data-tool]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.tool===st.tool)});
+ document.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.color===st.color));
+ document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size===st.size));
+ $('#undo').disabled = !st.hist.length;
+ $('#del').disabled = !st.sel;
+ $('#save').disabled = !st.bytes;
+}
+$('#tools').onclick = e=>{const b=e.target.closest('button');if(!b)return;st.tool=b.dataset.tool;select(null);syncBar()};
+$('#colors').onclick = e=>{const b=e.target.closest('button');if(!b)return;st.color=b.dataset.color;const a=selAnn();if(a){push();a.c=st.color;renderPage(a.p)}syncBar()};
+$('#sizes').onclick = e=>{const b=e.target.closest('button');if(!b)return;st.size=+b.dataset.size;const a=selAnn();if(a){push();if(a.type==='text')a.fs=SIZES[st.size][1];else if(a.type==='check'||a.type==='cross')a.s=SIZES[st.size][1]*1.3;else a.w=SIZES[st.size][2];renderPage(a.p)}syncBar()};
+$('#undo').onclick = undo;
+$('#del').onclick = ()=>{const a=selAnn();if(a)remove(a)};
+$('#save').onclick = save;
+
+/* ---------- history ---------- */
+function push(){st.hist.push(JSON.stringify(st.ann));if(st.hist.length>200)st.hist.shift();syncBar()}
+function undo(){if(!st.hist.length)return;st.ann=JSON.parse(st.hist.pop());st.sel=null;renderAll();syncBar()}
+const selAnn = ()=>st.ann.find(a=>a.id===st.sel);
+function select(id){st.sel=id;document.querySelectorAll('.sel').forEach(n=>n.classList.remove('sel'));if(id)document.querySelectorAll(`[data-id="${id}"]`).forEach(n=>{if(!n.classList.contains('hit'))n.classList.add('sel')});syncBar()}
+function remove(a){push();st.ann=st.ann.filter(x=>x!==a);if(st.sel===a.id)st.sel=null;renderPage(a.p);syncBar()}
+
+/* ---------- geometry ---------- */
+const K=0.5523;
+function pathOf(a){
+ const f=n=>+n.toFixed(2);
+ switch(a.type){
+  case 'pen': return a.pts.map((q,i)=>(i?'L':'M')+f(q[0])+' '+f(q[1])).join(' ')+(a.pts.length===1?' l0.01 0':'');
+  case 'line': return `M${f(a.x1)} ${f(a.y1)} L${f(a.x2)} ${f(a.y2)}`;
+  case 'rect': {const x=Math.min(a.x,a.x+a.w2),y=Math.min(a.y,a.y+a.h2),w=Math.abs(a.w2),h=Math.abs(a.h2);return `M${f(x)} ${f(y)} H${f(x+w)} V${f(y+h)} H${f(x)} Z`}
+  case 'ellipse': {const rx=Math.abs(a.w2)/2,ry=Math.abs(a.h2)/2,cx=a.x+a.w2/2,cy=a.y+a.h2/2,kx=rx*K,ky=ry*K;
+   return `M${f(cx-rx)} ${f(cy)} C${f(cx-rx)} ${f(cy-ky)} ${f(cx-kx)} ${f(cy-ry)} ${f(cx)} ${f(cy-ry)} C${f(cx+kx)} ${f(cy-ry)} ${f(cx+rx)} ${f(cy-ky)} ${f(cx+rx)} ${f(cy)} C${f(cx+rx)} ${f(cy+ky)} ${f(cx+kx)} ${f(cy+ry)} ${f(cx)} ${f(cy+ry)} C${f(cx-kx)} ${f(cy+ry)} ${f(cx-rx)} ${f(cy+ky)} ${f(cx-rx)} ${f(cy)} Z`}
+  case 'check': {const s=a.s;return `M${f(a.x-.45*s)} ${f(a.y)} L${f(a.x-.12*s)} ${f(a.y+.35*s)} L${f(a.x+.5*s)} ${f(a.y-.45*s)}`}
+  case 'cross': {const s=a.s*.4;return `M${f(a.x-s)} ${f(a.y-s)} L${f(a.x+s)} ${f(a.y+s)} M${f(a.x+s)} ${f(a.y-s)} L${f(a.x-s)} ${f(a.y+s)}`}
+ }
+}
+const strokeW = a => (a.type==='check'||a.type==='cross') ? Math.max(1.6,a.s*.12) : a.w;
+function move(a,dx,dy){
+ if(a.type==='pen')a.pts=a.pts.map(q=>[q[0]+dx,q[1]+dy]);
+ else if(a.type==='line'){a.x1+=dx;a.y1+=dy;a.x2+=dx;a.y2+=dy}
+ else{a.x+=dx;a.y+=dy}
+}
+
+/* ---------- rendering ---------- */
+function renderAll(){st.pages.forEach((_,i)=>renderPage(i))}
+function renderPage(i){
+ const P=st.pages[i]; if(!P)return;
+ const list=st.ann.filter(a=>a.p===i);
+ P.svg.innerHTML = list.filter(a=>a.type!=='text').map(a=>{const d=pathOf(a);return `<path d="${d}" fill="none" stroke="${a.c}" stroke-width="${strokeW(a)}" stroke-linecap="round" stroke-linejoin="round" data-id="${a.id}"/><path class="hit" d="${d}" fill="none" stroke="transparent" stroke-width="${Math.max(12,strokeW(a)+10)}" data-id="${a.id}"/>`}).join('');
+ P.tl.innerHTML='';
+ list.filter(a=>a.type==='text').forEach(a=>{
+  const el=document.createElement('div');
+  el.className='t';el.dataset.id=a.id;
+  try{el.contentEditable='plaintext-only'}catch(e){el.contentEditable='true'}
+  if(el.contentEditable!=='plaintext-only')el.contentEditable='true';
+  el.spellcheck=false;
+  el.textContent=a.text;
+  el.style.left=(a.x/P.w*100)+'%';el.style.top=(a.y/P.h*100)+'%';
+  el.style.color=a.c;el.style.fontSize=`calc(var(--k) * ${a.fs}px)`;
+  el.addEventListener('focus',()=>{a._before=JSON.stringify(st.ann)});
+  el.addEventListener('input',()=>{a.text=el.innerText.replace(/\n$/,'')});
+  el.addEventListener('blur',()=>{
+   a.text=el.innerText.replace(/\n$/,'');
+   if(!a.text.trim()){st.ann=st.ann.filter(x=>x!==a);renderPage(i);return}
+   if(a._before&&a._before!==JSON.stringify(st.ann)){st.hist.push(a._before);syncBar()}
+  });
+  el.addEventListener('keydown',e=>{if(e.key==='Escape')el.blur()});
+  P.tl.appendChild(el);
+ });
+ const editable = st.tool==='text';
+ P.tl.querySelectorAll('.t').forEach(t=>{if(!editable)t.contentEditable='false'});
+ if(st.sel)select(st.sel);
+}
+document.addEventListener('click',()=>{},true);
+
+function ptOf(P,e){const r=P.el.getBoundingClientRect();return[(e.clientX-r.left)/r.width*P.w,(e.clientY-r.top)/r.height*P.h]}
+
+/* ---------- interaction ---------- */
+let drag=null;
+function bindPage(P,i){
+ P.el.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  const tgt=e.target.closest('[data-id]');
+  const id=tgt?+tgt.dataset.id:null;
+  const [x,y]=ptOf(P,e);
+  const t=st.tool, sz=SIZES[st.size];
+  if(t==='text'){
+   if(tgt&&tgt.classList.contains('t'))return;
+   e.preventDefault();
+   const prev=document.activeElement;if(prev&&prev.classList&&prev.classList.contains('t'))prev.blur();
+   const a={id:uid++,p:i,type:'text',x,y:y-sz[1]*.62,text:'',fs:sz[1],c:st.color};
+   st.ann.push(a);renderPage(i);
+   const el=P.tl.querySelector(`[data-id="${a.id}"]`);
+   a._before=JSON.stringify(st.ann.filter(z=>z!==a));
+   requestAnimationFrame(()=>el.focus());
+   return;
+  }
+  if(t==='check'||t==='cross'){push();st.ann.push({id:uid++,p:i,type:t,x,y,s:sz[1]*1.3,c:st.color});renderPage(i);return}
+  if(t==='eraser'){if(id){const a=st.ann.find(z=>z.id===id);if(a)remove(a)}drag={erase:true,P};P.el.setPointerCapture(e.pointerId);return}
+  if(t==='select'){
+   if(!id){select(null);return}
+   e.preventDefault();select(id);
+   drag={move:st.ann.find(z=>z.id===id),last:[x,y],P,i,pushed:false};
+   P.el.setPointerCapture(e.pointerId);return;
+  }
+  // drawing tools
+  e.preventDefault();
+  const base={id:uid++,p:i,type:t,c:st.color,w:sz[2]};
+  if(t==='pen')base.pts=[[x,y]];
+  if(t==='line')Object.assign(base,{x1:x,y1:y,x2:x,y2:y});
+  if(t==='rect'||t==='ellipse')Object.assign(base,{x,y,w2:0,h2:0});
+  const tmp=document.createElementNS('http://www.w3.org/2000/svg','path');
+  tmp.setAttribute('fill','none');tmp.setAttribute('stroke',base.c);tmp.setAttribute('stroke-width',base.w);tmp.setAttribute('stroke-linecap','round');tmp.setAttribute('stroke-linejoin','round');
+  P.svg.appendChild(tmp);
+  drag={draw:base,tmp,P,i,start:[x,y]};
+  P.el.setPointerCapture(e.pointerId);
+ });
+ P.el.addEventListener('pointermove',e=>{
+  if(!drag||drag.P!==P)return;
+  const [x,y]=ptOf(P,e);
+  if(drag.erase){const n=document.elementFromPoint(e.clientX,e.clientY);const h=n&&n.closest&&n.closest('[data-id]');if(h){const a=st.ann.find(z=>z.id===+h.dataset.id);if(a)remove(a)}return}
+  if(drag.move){const dx=x-drag.last[0],dy=y-drag.last[1];if(!drag.pushed){push();drag.pushed=true}move(drag.move,dx,dy);drag.last=[x,y];renderPage(drag.i);return}
+  const a=drag.draw;
+  if(a.type==='pen'){const l=a.pts[a.pts.length-1];if(Math.hypot(x-l[0],y-l[1])>0.6)a.pts.push([x,y])}
+  else if(a.type==='line'){a.x2=x;a.y2=y}
+  else{a.w2=x-drag.start[0];a.h2=y-drag.start[1]}
+  drag.tmp.setAttribute('d',pathOf(a));
+ });
+ const end=()=>{
+  if(!drag||drag.P!==P)return;
+  if(drag.draw){const a=drag.draw;const tiny=(a.type==='rect'||a.type==='ellipse')&&Math.abs(a.w2)<2&&Math.abs(a.h2)<2||(a.type==='line'&&Math.hypot(a.x2-a.x1,a.y2-a.y1)<2);
+   if(!tiny){push();st.ann.push(a)}renderPage(drag.i)}
+  drag=null;
+ };
+ P.el.addEventListener('pointerup',end);P.el.addEventListener('pointercancel',end);
+}
+document.addEventListener('keydown',e=>{
+ const ed=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('t');
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!ed){e.preventDefault();undo()}
+ if((e.key==='Delete'||e.key==='Backspace')&&!ed&&st.sel){e.preventDefault();const a=selAnn();if(a)remove(a)}
+});
+
+/* ---------- load ---------- */
+async function load(bytes,name,sample){
+ st.bytes=bytes;st.name=name;st.ann=[];st.hist=[];st.sel=null;st.sample=!!sample;
+ $('#pages').innerHTML='<div class="load">Открываю PDF…</div>';
+ try{st.pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise}
+ catch(err){$('#pages').innerHTML='<div class="load">Не получилось открыть этот файл. Это точно PDF?</div>';st.bytes=null;syncBar();return}
+ $('#pages').innerHTML='';st.pages=[];
+ for(let i=1;i<=st.pdf.numPages;i++){
+  const page=await st.pdf.getPage(i);
+  const vp=page.getViewport({scale:1});
+  const el=document.createElement('div');el.className='pg';
+  el.style.aspectRatio=vp.width+' / '+vp.height;
+  el.innerHTML=`<canvas></canvas><div class="cap"></div><svg class="ov" viewBox="0 0 ${vp.width} ${vp.height}" preserveAspectRatio="none"></svg><div class="tl"></div><div class="num">${i} / ${st.pdf.numPages}</div>`;
+  $('#pages').appendChild(el);
+  const P={page,el,w:vp.width,h:vp.height,rot:page.rotate,canvas:el.querySelector('canvas'),svg:el.querySelector('svg'),tl:el.querySelector('.tl'),rw:0};
+  st.pages.push(P);bindPage(P,i-1);
+ }
+ note();
+ await drawCanvases();
+ if(sample)seedSample();
+ renderAll();syncBar();
+}
+let drawing=false,again=false;
+async function drawCanvases(){
+ if(drawing){again=true;return}drawing=true;
+ const dpr=Math.min(window.devicePixelRatio||1,2.5);
+ for(const P of st.pages){
+  const cw=P.el.clientWidth||600;
+  P.el.style.setProperty('--k',cw/P.w);
+  if(Math.abs(P.rw-cw)<2)continue;
+  P.rw=cw;
+  const vp=P.page.getViewport({scale:cw/P.w*dpr});
+  const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+  await P.page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+  P.canvas.replaceWith(c);P.canvas=c;
+ }
+ drawing=false;if(again){again=false;drawCanvases()}
+}
+let rz;const ro=new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(drawCanvases,150)});ro.observe($('#main'));
+
+function note(){
+ $('#note').innerHTML = st.sample
+  ? '<span><b>Это пример задания.</b> Открой своё PDF кнопкой «Открыть» или перетащи файл сюда.</span>'
+  : '<span><b>'+esc(st.name)+'</b> · выбери инструмент и кликай по странице. Файл не покидает твой компьютер.</span>';
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('#file').onchange=async e=>{const f=e.target.files[0];if(f)await openFile(f);e.target.value=''};
+async function openFile(f){if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){toast('Это не PDF');return}const b=new Uint8Array(await f.arrayBuffer());load(b,f.name)}
+let dc=0;
+addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){dc++;$('#drop').hidden=false}});
+addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('#drop').hidden=true}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').hidden=true;const f=e.dataTransfer.files[0];if(f)openFile(f)});
+
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,3500)}
+
+/* ---------- save ---------- */
+function hex(c){const n=parseInt(c.slice(1),16);return PDFLib.rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255)}
+async function save(){
+ const btn=$('#save');btn.disabled=true;
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+ try{
+  const {PDFDocument,StandardFonts,LineCapStyle}=PDFLib;
+  const doc=await PDFDocument.load(st.bytes,{ignoreEncryption:true});
+  const font=await doc.embedFont(StandardFonts.Helvetica);
+  const pages=doc.getPages();
+  for(const a of st.ann){
+   const page=pages[a.p];if(!page)continue;
+   const cb=page.getCropBox();const ox=cb.x,oy=cb.y,H=cb.height;
+   const col=hex(a.c);
+   if(a.type!=='text'){
+    page.drawSvgPath(pathOf(a),{x:ox,y:oy+H,borderColor:col,borderWidth:strokeW(a),borderLineCap:LineCapStyle.Round});
+    continue;
+   }
+   const lines=a.text.split('\n'),fs=a.fs;
+   let ok=true;try{font.encodeText(lines.join(''))}catch(e){ok=false}
+   if(ok){
+    lines.forEach((ln,k)=>{if(ln)page.drawText(ln,{x:ox+a.x,y:oy+H-a.y-0.945*fs-k*1.2*fs,size:fs,font,color:col})});
+   }else{
+    const S=4,c=document.createElement('canvas'),g=c.getContext('2d');
+    g.font=`${fs*S}px Arial, Helvetica, sans-serif`;
+    const w=Math.max(...lines.map(l=>g.measureText(l).width))+4;
+    c.width=Math.ceil(w);c.height=Math.ceil(lines.length*1.2*fs*S+2);
+    g.font=`${fs*S}px Arial, Helvetica, sans-serif`;g.fillStyle=a.c;g.textBaseline='alphabetic';
+    lines.forEach((l,k)=>g.fillText(l,0,0.945*fs*S+k*1.2*fs*S));
+    const png=await doc.embedPng(c.toDataURL('image/png'));
+    page.drawImage(png,{x:ox+a.x,y:oy+H-a.y-c.height/S,width:c.width/S,height:c.height/S});
+   }
+  }
+  const out=await doc.save();
+  const name=(st.name||'document.pdf').replace(/\.pdf$/i,'')+'-paperpal.pdf';
+  const blob=new Blob([out],{type:'application/pdf'});
+  const url=URL.createObjectURL(blob);
+  const ln=document.createElement('a');ln.href=url;ln.download=name;document.body.appendChild(ln);ln.click();ln.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  toast('Готово: '+name);
+ }catch(err){console.error(err);toast('Не получилось сохранить: '+(err.message||err))}
+ btn.disabled=false;
+}
+
+/* ---------- sample worksheet ---------- */
+async function makeSample(){
+ const {PDFDocument,StandardFonts,rgb}=PDFLib;
+ const d=await PDFDocument.create();const p=d.addPage([595,842]);
+ const R=await d.embedFont(StandardFonts.Helvetica),B=await d.embedFont(StandardFonts.HelveticaBold);
+ const ink=rgb(.1,.1,.12),blue=rgb(.14,.2,.79),grey=rgb(.55,.56,.6);
+ p.drawRectangle({x:0,y:782,width:595,height:60,color:blue});
+ p.drawText('Unit 5 · Daily routines',{x:50,y:805,size:22,font:B,color:rgb(1,1,1)});
+ p.drawText('Name: ______________________     Date: ____________',{x:50,y:745,size:12,font:R,color:ink});
+ p.drawText('1. Fill in the gaps with the correct form of the verb.',{x:50,y:700,size:14,font:B,color:ink});
+ const s1=['Tom ________ (get) up at seven o\'clock every day.','My sister ________ (not / like) coffee.','We usually ________ (walk) to school.','________ your dad ________ (work) on Saturdays?','The lesson ________ (start) at nine.'];
+ s1.forEach((t,k)=>p.drawText(`${String.fromCharCode(97+k)})  ${t}`,{x:60,y:668-k*30,size:13,font:R,color:ink}));
+ p.drawText('2. True or false? Tick the right box.',{x:50,y:490,size:14,font:B,color:ink});
+ p.drawText('True     False',{x:430,y:466,size:11,font:B,color:grey});
+ const s2=['The sun rises in the west.','A week has seven days.','Cats can fly.','London is the capital of the UK.'];
+ s2.forEach((t,k)=>{const y=440-k*32;p.drawText(t,{x:60,y,size:13,font:R,color:ink});[436,482].forEach(x=>p.drawRectangle({x,y:y-3,width:16,height:16,borderColor:ink,borderWidth:1}))});
+ p.drawText('3. Circle the odd one out.',{x:50,y:290,size:14,font:B,color:ink});
+ ['apple    banana    carrot    orange','Monday    Friday    March    Sunday'].forEach((t,k)=>p.drawText(t,{x:60,y:258-k*32,size:13,font:R,color:ink}));
+ p.drawText('4. Write two sentences about your morning.',{x:50,y:170,size:14,font:B,color:ink});
+ [140,110].forEach(y=>p.drawLine({start:{x:60,y},end:{x:540,y},thickness:.8,color:grey}));
+ return d.save();
+}
+function seedSample(){
+ const c=COLORS[0];
+ st.ann.push({id:uid++,p:0,type:'text',x:122,y:842-668-13*.945-2,text:'gets',fs:13,c});
+ st.ann.push({id:uid++,p:0,type:'check',x:490,y:397,s:18,c});
+ st.ann.push({id:uid++,p:0,type:'check',x:444,y:429,s:18,c});
+ st.ann.push({id:uid++,p:0,type:'ellipse',c:'#e0242f',w:2,x:156,y:568,w2:50,h2:24});
+}
+
+syncBar();
+makeSample().then(b=>load(b,'example.pdf',true)).catch(e=>{$('#pages').innerHTML='<div class="load">Открой PDF кнопкой «Открыть»</div>';console.error(e)});
+}
+</script>
+</body>
+</html>
