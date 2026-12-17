@@ -74,7 +74,7 @@ img,video{max-width:100%;display:block}
 .fmedia video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;transition:transform .9s var(--ease)}
 .feature:hover .fmedia:not(.on) video{transform:scale(1.035)}
 .fmedia::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.28));pointer-events:none;transition:opacity .3s}
-.fmedia.on::after,.fmedia.on .playbtn,.fmedia.on .tag{opacity:0;pointer-events:none}
+.ppm::after{display:none}.fmedia.on::after,.fmedia.on .playbtn,.fmedia.on .tag{opacity:0;pointer-events:none}
 .playbtn{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border:0;border-radius:50%;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 14px 34px -10px rgba(0,0,0,.45);cursor:pointer;display:grid;place-items:center;transition:transform .3s var(--ease),opacity .3s;z-index:2}
 .playbtn svg{width:34px;height:34px;fill:var(--black);margin-left:4px}
 .playbtn:hover{transform:scale(1.08)}
@@ -333,11 +333,31 @@ footer small{display:block;margin-top:22px;font-size:13px}
 </section>
 
 <section class="band white" aria-labelledby="t1" style="padding-top:0">
-  <div class="wrap" style="text-align:center">
-    <p class="eyebrow" data-en="Tool for homework" data-ru="Инструмент для домашки">Tool for homework</p>
-    <h2 class="h-l" id="t1">Paperpal</h2>
-    <p class="lead" style="margin-inline:auto" data-en="Fill in any PDF worksheet right in the browser: type answers, tick boxes, draw by hand, then download the finished file. Free, and the file never leaves your device." data-ru="Заполни любое PDF-задание прямо в браузере: впиши ответы, поставь галочки, нарисуй от руки и скачай готовый файл. Бесплатно, и файл никуда не уходит с устройства.">Fill in any PDF worksheet right in the browser: type answers, tick boxes, draw by hand, then download the finished file. Free, and the file never leaves your device.</p>
-    <div class="ctas" style="margin-top:24px;justify-content:center"><a class="btn btn-dark btn-lg" href="paperpal/"><span data-en="Open Paperpal" data-ru="Открыть Paperpal">Open Paperpal</span></a></div>
+  <div class="wrap">
+    <article class="feature">
+      <a class="fmedia ppm" href="paperpal/" aria-label="Open Paperpal" style="display:block;background:#e9e7e1">
+        <img src="img/paperpal-cover.jpg" alt="Paperpal — a PDF worksheet being filled in: typed answers, ticks and a circled word" width="1600" height="900" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+        <span class="tag tl" style="top:auto;bottom:18px"><i></i><span data-en="New tool" data-ru="Новый инструмент">New tool</span></span>
+      </a>
+      <div class="fbody">
+        <div>
+          <p class="eyebrow" data-en="Tool for homework" data-ru="Инструмент для домашки">Tool for homework</p>
+          <h2 class="h-l" id="t1">Paperpal</h2>
+          <p class="lead" data-en="Fill in any PDF worksheet right in the browser: type answers, tick boxes, draw by hand, then download the finished file." data-ru="Заполни любое PDF-задание прямо в браузере: впиши ответы, поставь галочки, нарисуй от руки и скачай готовый файл.">Fill in any PDF worksheet right in the browser: type answers, tick boxes, draw by hand, then download the finished file.</p>
+        </div>
+        <div>
+          <dl class="stats">
+            <div><span class="sico" style="--c:#2433c9;--t:#e8eafb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg></span><dt data-count="9">9</dt><dd data-en="tools" data-ru="инструментов">tools</dd></div>
+            <div><span class="sico" style="--c:#e5483d;--t:#fdebe9"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1.3"/><circle cx="14.5" cy="9" r="1.3"/><circle cx="15.5" cy="14" r="1.3"/></svg></span><dt data-count="4">4</dt><dd data-en="colors" data-ru="цвета">colors</dd></div>
+            <div><span class="sico" style="--c:#2fa84f;--t:#e7f6ec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><dt data-count="0">0</dt><dd data-en="uploads" data-ru="загрузок на сервер">uploads</dd></div>
+          </dl>
+          <div class="ctas"><a class="btn btn-dark btn-lg" href="paperpal/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/></svg><span data-en="Open Paperpal" data-ru="Открыть Paperpal">Open Paperpal</span></a></div>
+          <ul class="meta">
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5z"/></svg><span data-en="Free, in the browser" data-ru="Бесплатно, в браузере">Free, in the browser</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/></svg><span data-en="Any PDF" data-ru="Любой PDF">Any PDF</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg><span data-en="File stays on your device" data-ru="Файл остаётся у тебя">File stays on your device</span></li>
+          </ul>
+        </div>
+      </div>
+    </article>
   </div>
 </section>
 </main>
